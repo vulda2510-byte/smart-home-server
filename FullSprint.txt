@@ -33,7 +33,7 @@
 
 ✅Membership CRUD
 
-⬜ Final Regression
+✅ Final Regression
 
 PART 2
 ========================

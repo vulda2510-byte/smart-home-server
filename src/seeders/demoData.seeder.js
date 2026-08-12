@@ -51,6 +51,7 @@ const { recipes: demoRecipes } = require('./demo-data/recipes.data');
 const { tips: demoTips } = require('./demo-data/tips.data');
 const { contests: demoContests } = require('./demo-data/contests.data');
 const support = require('./demo-data/support.data');
+const imagePaths = require('./demo-data/image-paths');
 
 // ---------------------------------------------------------------------------
 // TIỆN ÍCH
@@ -156,6 +157,7 @@ async function seedUsers(ctx) {
         last_name: u.last,
         biography: u.bio,
         cooking_style: u.style,
+        avatar_url: imagePaths.avatarImage(u.first, u.last),
         location: `${u.city}, ${u.country}`,
         allow_website_announcements: true,
         allow_email_announcements: i % 3 !== 0,
@@ -261,7 +263,7 @@ async function seedRecipes(ctx) {
         servings: r.servings,
         difficulty: r.difficulty,
         status: r.status || 'published',
-        thumbnail_url: r.image,
+        thumbnail_url: imagePaths.recipeImage(r.slug),
         is_featured: !!r.featured,
         is_premium: !!r.plan,
         required_plan_id: r.plan,
@@ -312,7 +314,7 @@ async function seedRecipes(ctx) {
         await ensure(RecipeImage, { id: `rimg-demo-${pad(i + 1)}-1` }, {
           id: `rimg-demo-${pad(i + 1)}-1`,
           recipe_id: recipe.id,
-          image_url: r.image,
+          image_url: imagePaths.recipeImage(r.slug),
           alt_text: r.title,
           display_order: 1,
           created_at: createdAt,
@@ -341,6 +343,7 @@ async function seedTips(ctx) {
         title: tip.title,
         slug: tip.slug,
         content: tip.content,
+        thumbnail_url: imagePaths.tipImage(tip.slug),
         status: tip.status || 'published',
         is_featured: !!tip.feat,
         lifecycle_state: 'active',
@@ -414,7 +417,7 @@ async function seedContests(ctx) {
         location: c.loc,
         rules: c.rules,
         prize_details: c.prize,
-        thumbnail_url: c.image,
+        thumbnail_url: imagePaths.contestImage(c.slug),
         is_featured: !!c.feat,
         is_banned: false,
         view_count: c.views,
@@ -929,6 +932,85 @@ async function seedEngagement(ctx) {
 }
 
 // ---------------------------------------------------------------------------
+// 10. ĐƯỜNG DẪN ẢNH
+//
+// Bước này CẬP NHẬT chứ không thêm dòng, nên phải nói rõ phạm vi:
+//
+//   - Chỉ đụng tới các dòng do CHÍNH seeder này tạo ra (id có tiền tố
+//     'rec-demo-' / 'tip-demo-' / 'cts-demo-' / 'prf-demo-' / 'rimg-demo-').
+//     Không một dòng dữ liệu gốc nào mang các tiền tố đó.
+//   - Ngoại lệ DUY NHẤT: ảnh đại diện của tài khoản quản trị (đề bài yêu cầu
+//     rõ), và chỉ ghi khi cột đang NULL - không đè lên ảnh có sẵn.
+//   - Ảnh người dùng tự tải lên ('/uploads/...') KHÔNG bị đụng tới.
+//
+// Chạy lại được: chỉ ghi khi giá trị hiện tại KHÁC giá trị tất định cần có,
+// nên lần chạy thứ hai không sinh ra câu UPDATE nào.
+// ---------------------------------------------------------------------------
+async function seedImagePaths(ctx) {
+  const { Op } = db.Sequelize;
+
+  // Ghi một cột ảnh cho đúng một dòng, chỉ khi giá trị khác đi.
+  async function setImage(Model, row, field, wanted, counterKey, t) {
+    if (row[field] === wanted) return;
+    await Model.update({ [field]: wanted }, { where: { id: row.id }, transaction: t });
+    bump(counterKey);
+  }
+
+  return sequelize.transaction(async t => {
+    const recipes = await Recipe.findAll({
+      where: { id: { [Op.like]: 'rec-demo-%' } }, transaction: t
+    });
+    for (const r of recipes) {
+      await setImage(Recipe, r, 'thumbnail_url', imagePaths.recipeImage(r.slug), 'recipe images', t);
+    }
+
+    // Ảnh trong thư viện của công thức dùng CHUNG đường dẫn với ảnh đại diện
+    // của chính công thức đó - đây là chủ ý, để không phải chuẩn bị thêm một
+    // tấm ảnh thứ hai cho cùng một món. (Đã ghi rõ ở báo cáo và tệp map.)
+    const gallery = await RecipeImage.findAll({
+      where: { id: { [Op.like]: 'rimg-demo-%' } }, transaction: t
+    });
+    for (const g of gallery) {
+      const parent = recipes.find(r => r.id === g.recipe_id);
+      if (!parent) continue;
+      await setImage(RecipeImage, g, 'image_url', imagePaths.recipeImage(parent.slug),
+        'recipe gallery images', t);
+    }
+
+    const tips = await Tip.findAll({ where: { id: { [Op.like]: 'tip-demo-%' } }, transaction: t });
+    for (const tip of tips) {
+      await setImage(Tip, tip, 'thumbnail_url', imagePaths.tipImage(tip.slug), 'tip images', t);
+    }
+
+    const contests = await Contest.findAll({ where: { id: { [Op.like]: 'cts-demo-%' } }, transaction: t });
+    for (const c of contests) {
+      await setImage(Contest, c, 'thumbnail_url', imagePaths.contestImage(c.slug), 'contest images', t);
+    }
+
+    const profiles = await UserProfile.findAll({
+      where: { id: { [Op.like]: 'prf-demo-%' } }, transaction: t
+    });
+    for (const p of profiles) {
+      await setImage(UserProfile, p, 'avatar_url',
+        imagePaths.avatarImage(p.first_name, p.last_name), 'user avatars', t);
+    }
+
+    // Ảnh đại diện của quản trị viên. Đây là dòng dữ liệu GỐC nên chỉ ghi khi
+    // đang trống - còn nếu đã có ảnh thật thì giữ nguyên.
+    const adminProfile = await UserProfile.findOne({
+      where: { user_id: ctx.adminId }, transaction: t
+    });
+    if (adminProfile && !adminProfile.avatar_url) {
+      const adminUser = await User.findByPk(ctx.adminId, { transaction: t });
+      await setImage(UserProfile, adminProfile, 'avatar_url',
+        imagePaths.avatarImage(adminProfile.first_name, adminProfile.last_name,
+          adminUser ? adminUser.username : 'admin'),
+        'user avatars', t);
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
 // ĐIỀU PHỐI
 // ---------------------------------------------------------------------------
 async function seedDemoData({ silent = false } = {}) {
@@ -973,7 +1055,7 @@ async function seedDemoData({ silent = false } = {}) {
   ctx.adminId = admin.id;
   log(`   admin found: ${admin.username} (${admin.email}) - not modified`);
 
-  log('\n[1/7] users, profiles, subscriptions...');
+  log('\n[1/8] users, profiles, subscriptions...');
   await seedUsers(ctx);
 
   // Danh sách người dùng đầy đủ (cũ + mới) cho phần tương tác.
@@ -987,25 +1069,28 @@ async function seedDemoData({ silent = false } = {}) {
     ctx.usersByRole.get(u.role).push(u.id);
   }
 
-  log('[2/7] tags and ingredients...');
+  log('[2/8] tags and ingredients...');
   await seedTagsAndIngredients(ctx);
 
-  log('[3/7] recipes and recipe relationships...');
+  log('[3/8] recipes and recipe relationships...');
   await seedRecipes(ctx);
 
-  log('[4/7] tips...');
+  log('[4/8] tips...');
   await seedTips(ctx);
 
-  log('[5/7] contests, entries, winners...');
+  log('[5/8] contests, entries, winners...');
   await seedContests(ctx);
 
-  log('[6/7] FAQ, questions, rules, announcements, support...');
+  log('[6/8] FAQ, questions, rules, announcements, support...');
   await seedFaqAndRules(ctx);
   await seedAnnouncements(ctx);
   await seedSupport(ctx);
 
-  log('[7/7] likes, comments, saves, follows...');
+  log('[7/8] likes, comments, saves, follows...');
   await seedEngagement(ctx);
+
+  log('[8/8] deterministic image paths...');
+  await seedImagePaths(ctx);
 
   return added;
 }
