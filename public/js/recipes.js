@@ -4,12 +4,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // 1. Quản lý trạng thái bộ lọc toàn cục của trang
     const state = {
         search: '',
-        category: 'ALL',
+        category: '', // rỗng = tất cả; các giá trị khác là slug lấy từ bảng categories
         difficulty: '',
         sort: 'newest',
         page: 1,
         limit: 6 // Mỗi trang hiển thị 6 bài viết
     };
+
+    // Quyền của người xem do server gắn vào thẻ <main>. Chỉ dùng để hiển thị
+    // (badge / ổ khoá) - việc lọc dữ liệu đã được server làm trước khi trả về.
+    const pageEl = document.querySelector('.recipes-page');
+    const canViewPremium = pageEl?.dataset.canViewPremium === 'true';
+    const planName = pageEl?.dataset.planName || 'Guest';
 
     // Khai báo các Element tương tác
     const searchInput = document.getElementById('recipeSearchInput');
@@ -31,14 +37,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!gridContainer) return;
         gridContainer.innerHTML = '<p class="text-muted text-center" style="grid-column: 1/-1;">Gathering culinary formulas...</p>';
         
-        // Chuyển Category về chữ thường để khớp với slug trong Database
-        const categoryParam = state.category !== 'ALL' ? state.category.toLowerCase() : '';
-
+        // data-category đã là slug thật trong bảng categories nên gửi thẳng lên.
         const queryParams = new URLSearchParams({
             page: state.page,
             limit: state.limit,
             search: state.search,
-            category: categoryParam,
+            category: state.category,
             difficulty: state.difficulty,
             sort: state.sort
         });
@@ -59,9 +63,25 @@ document.addEventListener('DOMContentLoaded', () => {
                     currentPage: state.page
                 });
             } else {
+                // Trạng thái rỗng: phân biệt "lọc không ra" với "bị ẩn vì thiếu quyền".
+                const hasFilters = !!(state.search || state.category || state.difficulty);
+                const upgradeHint = canViewPremium
+                    ? ''
+                    : `<p class="text-muted text-sm mt-10">
+                           You are browsing as <strong>${planName}</strong>, so member-only recipes are hidden.
+                           <a href="/membership" class="text-link">See membership plans</a> to unlock them.
+                       </p>`;
+
                 gridContainer.innerHTML = `
-                    <div class="text-center" style="grid-column: 1/-1; padding: 40px 0;">
-                        <p class="text-muted text-lg">No recipes match your current filtering criteria.</p>
+                    <div class="recipes-empty">
+                        <span class="recipes-empty-icon">${hasFilters ? '🔍' : '🍽️'}</span>
+                        <p class="text-muted text-lg">
+                            ${hasFilters
+                                ? 'No recipes match your current filters.'
+                                : 'There are no recipes to show yet.'}
+                        </p>
+                        ${hasFilters ? '<p class="text-muted text-sm mt-10">Try clearing the search box or choosing a different category.</p>' : ''}
+                        ${upgradeHint}
                     </div>
                 `;
                 if (paginationWrapper) paginationWrapper.innerHTML = '';
@@ -76,7 +96,10 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderRecipeGrid(recipes) {
         let html = '';
         recipes.forEach(recipe => {
-            const difficulty = recipe.difficulty || 'Medium';
+            // Mọi dữ liệu do người dùng nhập (tiêu đề, mô tả, danh mục...) phải
+            // đi qua escapeHtml trước khi ghép vào innerHTML - xem dom-utils.js.
+            const title = escapeHtml(recipe.title);
+            const difficulty = escapeHtml(recipe.difficulty || 'Medium');
             
             // Xử lý thời gian nấu chuẩn từ DB
             const cookTime = recipe.cook_time_minutes || recipe.prep_time_minutes;
@@ -91,28 +114,47 @@ document.addEventListener('DOMContentLoaded', () => {
             const imageUrl = recipe.thumbnail_url || recipe.thumbnailUrl || recipe.image;
 
             // Xử lý HTML hiển thị ảnh chuẩn chuỗi Template Literal
-            const imageHtml = imageUrl 
-                ? `<img src="${imageUrl}" alt="${recipe.title}" onerror="this.onerror=null; this.parentElement.innerHTML='<span>📸 ${recipe.title}</span>';">` 
-                : `<span>📸 ${recipe.title}</span>`;
+            const imageHtml = imageUrl
+                ? `<img src="${escapeHtml(imageUrl)}" alt="${title}" onerror="this.onerror=null; this.parentElement.textContent='📸';">`
+                : `<span>📸 ${title}</span>`;
+
+            // Huy hiệu cấp gói (FREE / PREMIUM / VIP) và ổ khoá.
+            // tierKey + locked đều do SERVER tính - client chỉ hiển thị.
+            const tierKey = recipe.tierKey || 'free';
+            const tierName = escapeHtml(recipe.tierName || 'Free');
+            const tierClass = tierKey === 'free' ? 'tier-badge-free'
+                : (tierKey === 'premium' ? 'tier-badge-premium' : 'tier-badge-vip');
+            const tierBadge = `<span class="tier-badge ${tierClass}">${tierName}</span>`;
+
+            const lockIcon = recipe.locked ? '<span class="recipe-lock-icon">🔒</span>' : '';
+            const lockNote = recipe.locked
+                ? `<span class="recipe-lock-note">🔒 Requires the ${tierName} plan</span>`
+                : '';
+            const footerLink = recipe.locked
+                ? `<a href="/membership" class="text-link text-sm">UNLOCK WITH ${tierName.toUpperCase()}</a>`
+                : `<a href="/recipes/detail/${recipe.id}" class="text-link text-sm">VIEW RECIPE</a>`;
 
             html += `
-                <div class="card recipe-card">
+                <div class="card recipe-card${recipe.locked ? ' recipe-card-locked' : ''}">
                     <a href="/recipes/detail/${recipe.id}" style="text-decoration: none; color: inherit; display: flex; flex-direction: column; flex-grow: 1;">
                         <div class="card-img">
                             ${imageHtml}
+                            ${lockIcon}
                         </div>
                         <div class="card-body">
-                            <h3>${recipe.title}</h3>
-                            <p>${recipe.description ? recipe.description.substring(0, 90) + '...' : 'Premium curated culinary guide.'}</p>
+                            <h3>${title}</h3>
+                            <p>${recipe.description ? escapeHtml(recipe.description.substring(0, 90)) + '...' : 'Curated culinary guide.'}</p>
                             <div class="recipe-meta flex-row">
                                 <span class="badge">${difficulty}</span>
                                 <span class="meta-text">⏱️ ${duration}</span>
+                                ${tierBadge}
                             </div>
+                            ${lockNote}
                         </div>
                     </a>
                     <div class="card-footer flex-between">
-                        <span class="category-label">${categoryName.toUpperCase()}</span>
-                        <a href="/recipes/detail/${recipe.id}" class="text-link text-sm">VIEW RECIPE</a>
+                        <span class="category-label">${escapeHtml(categoryName).toUpperCase()}</span>
+                        ${footerLink}
                     </div>
                 </div>
             `;

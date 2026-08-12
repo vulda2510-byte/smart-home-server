@@ -26,7 +26,15 @@ module.exports = (sequelize, DataTypes) => {
     location: { type: DataTypes.STRING(100) },
     website: { type: DataTypes.STRING(255) },
     phone: { type: DataTypes.STRING(30) },
-    avatar_url: { type: DataTypes.STRING(255) }
+    avatar_url: { type: DataTypes.STRING(255) },
+    // Tuỳ chọn nhận thông báo (Sprint 6). Đặt cùng chỗ với các thiết lập cá
+    // nhân khác thay vì dựng thêm một bảng cấu hình riêng.
+    allow_website_announcements: {
+      type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true
+    },
+    allow_email_announcements: {
+      type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true
+    }
   }, {
     sequelize,
     modelName: 'UserProfile',

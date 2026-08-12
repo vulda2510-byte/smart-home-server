@@ -1,0 +1,164 @@
+<!-- Admin > Subscription Management (Sprint 10 Part 1 - Membership Admin Center).
+     Dùng lại nguyên vẹn vỏ khu quản trị: dashboard-wrapper, member-sidebar,
+     admin-filter-grid, admin-table, admin-pagination - không dựng thêm thành
+     phần nào đã có. -->
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Subscription Management</h1>
+                <p class="page-subtitle">
+                    Search, filter and manage every member subscription. See the
+                    <a href="/admin/membership">Membership Dashboard</a> for KPIs.
+                </p>
+            </div>
+        </div>
+
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-filter"></i> Search &amp; Filter</h3>
+
+            <div class="search-input-group admin-search">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="subSearch" placeholder="Search by subscription ID, username or email…">
+            </div>
+
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Status</span>
+                    <select id="subFilterStatus">
+                        <option value="">Any</option>
+                        <% statusOptions.forEach(s => { %>
+                            <option value="<%= s %>"><%= statusLabels[s] || s %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Plan</span>
+                    <select id="subFilterPlan">
+                        <option value="">Any</option>
+                        <% plans.forEach(p => { %>
+                            <option value="<%= p.id %>"><%= p.name %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Billing Cycle</span>
+                    <select id="subFilterBillingCycle">
+                        <option value="">Any</option>
+                        <% billingCycleOptions.forEach(c => { %>
+                            <option value="<%= c %>"><%= c.charAt(0).toUpperCase() + c.slice(1) %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Created from</span>
+                    <input type="date" id="subFilterFrom">
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Created to</span>
+                    <input type="date" id="subFilterTo">
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Sort</span>
+                    <select id="subFilterSort">
+                        <option value="newest">Newest</option>
+                        <option value="oldest">Oldest</option>
+                        <option value="updated">Recently updated</option>
+                        <option value="start_date">Start date</option>
+                        <option value="end_date">Expiring soon</option>
+                        <option value="amount">Amount</option>
+                    </select>
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="subReset" class="btn-gold-outline">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="flex-between mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-id-card"></i> Subscriptions</h3>
+                <span class="text-muted text-sm" id="subShown">—</span>
+            </div>
+
+            <div class="table-responsive-custom">
+                <table class="admin-table" id="subTable">
+                    <thead>
+                        <tr>
+                            <th>Subscription ID</th>
+                            <th>User</th>
+                            <th>Email</th>
+                            <th>Plan</th>
+                            <th>Billing Cycle</th>
+                            <th>Amount</th>
+                            <th>Auto Renew</th>
+                            <th>Start Date</th>
+                            <th>Expiration</th>
+                            <th>Status</th>
+                            <th>Created At</th>
+                            <th>Updated At</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="subBody">
+                        <tr><td colspan="13" class="text-center text-muted">Loading subscriptions…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="admin-pagination" id="subPagination"></div>
+        </div>
+    </main>
+</div>
+
+<!-- Menu hành động - MỘT bảng dùng chung cho mọi dòng, định vị theo JS khi bấm. -->
+<div class="sub-action-menu" id="subActionMenu" hidden>
+    <button type="button" data-act="view">View Details</button>
+    <button type="button" data-act="upgrade">Upgrade Plan</button>
+    <button type="button" data-act="downgrade">Downgrade Plan</button>
+    <button type="button" data-act="renew">Manual Renewal</button>
+    <button type="button" data-act="history">View Transaction History</button>
+    <button type="button" data-act="cancel" class="sub-action-danger">Cancel Subscription</button>
+</div>
+
+<!-- Đổi gói (Upgrade / Downgrade dùng chung một hộp thoại). -->
+<div class="modal-overlay" id="subPlanModal" hidden>
+    <div class="modal-box">
+        <div class="flex-between mb-24">
+            <h3 class="card-title" id="subPlanModalTitle">Change Plan</h3>
+            <button type="button" class="btn-gold-outline" id="subPlanModalClose">Close</button>
+        </div>
+        <label class="admin-field">
+            <span class="admin-field-label">New plan</span>
+            <select id="subPlanModalSelect">
+                <% plans.forEach(p => { %>
+                    <option value="<%= p.id %>" data-price="<%= p.price %>"><%= p.name %> ($<%= Number(p.price).toFixed(2) %>)</option>
+                <% }) %>
+            </select>
+        </label>
+        <div class="form-actions">
+            <button type="button" class="btn-gold-solid" id="subPlanModalSave">Save</button>
+        </div>
+        <p class="form-feedback" id="subPlanModalResult" role="status" aria-live="polite"></p>
+    </div>
+</div>
+
+<!-- Lịch sử giao dịch nhanh - đọc lại đúng dữ liệu Member Detail đã dựng. -->
+<div class="modal-overlay" id="subHistoryModal" hidden>
+    <div class="modal-box modal-box-wide">
+        <div class="flex-between mb-24">
+            <h3 class="card-title">Transaction History</h3>
+            <button type="button" class="btn-gold-outline" id="subHistoryModalClose">Close</button>
+        </div>
+        <div id="subHistoryModalBody"><p class="text-muted">Loading…</p></div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/admin-membership-subscriptions.js"></script>

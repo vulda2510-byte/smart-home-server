@@ -1,0 +1,101 @@
+<%- include('partials/header') %>
+
+<main class="container mt-section error-page">
+    <div class="error-container">
+        <div class="error-card">
+            <div class="error-icon">
+                <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+            </div>
+
+            <h1 class="error-title"><%= title || 'Access Denied' %></h1>
+
+            <p class="error-message">
+                <%= message || 'You do not have permission to access this page.' %>
+            </p>
+
+            <p class="error-suggestion">
+                Please ensure you have the required membership tier, or
+                <a href="/membership" class="error-link">upgrade your membership</a> to access this content.
+            </p>
+
+            <div class="error-actions">
+                <a href="/" class="btn btn-primary">Go Home</a>
+                <a href="/membership" class="btn btn-outline">View Plans</a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<style>
+    .error-page {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 60vh;
+        padding: 40px 20px;
+    }
+
+    .error-container {
+        width: 100%;
+        max-width: 500px;
+    }
+
+    .error-card {
+        text-align: center;
+        padding: 40px;
+        background: var(--bg-card, #f9fafb);
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .error-icon {
+        color: #dc2626;
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .error-title {
+        font-size: 28px;
+        font-weight: 600;
+        margin-bottom: 12px;
+        color: var(--text-primary, #1f2937);
+    }
+
+    .error-message {
+        font-size: 16px;
+        color: var(--text-secondary, #6b7280);
+        margin-bottom: 16px;
+        line-height: 1.6;
+    }
+
+    .error-suggestion {
+        font-size: 14px;
+        color: var(--text-secondary, #6b7280);
+        margin-bottom: 24px;
+        line-height: 1.6;
+    }
+
+    .error-link {
+        color: #2563eb;
+        text-decoration: none;
+        font-weight: 500;
+    }
+
+    .error-link:hover {
+        text-decoration: underline;
+    }
+
+    .error-actions {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+</style>
+
+<%- include('partials/footer') %>

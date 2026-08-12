@@ -1,60 +1,16 @@
 /* ==========================================================================
    CHECKOUT PAGE LOGIC & STRIPE REDIRECT HANDLER
-   ========================================================================== */
+   ==========================================================================
+   Trang checkout.ejs đã render sẵn tên gói / tổng tiền từ server (dữ liệu
+   thật trong membership_plans). File này chỉ còn việc gửi plan_id + periods
+   lên server để tạo phiên thanh toán Stripe - không tự tính giá ở client nữa. */
 
 document.addEventListener('DOMContentLoaded', () => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const planType = urlParams.get('plan') || 'premium';
-    const multParam = parseInt(urlParams.get('mult'), 10) || 1;
-    
-    const displayPlanName = document.getElementById('displayPlanName');
-    const displayPlanPrice = document.getElementById('displayPlanPrice');
     const btnProceed = document.getElementById('btnProceedPayment');
     const alertBox = document.getElementById('checkoutAlert');
-    const inputPlan = document.getElementById('inputPlan');
-    const inputMult = document.getElementById('inputMult');
+    const inputPlanId = document.getElementById('inputPlanId');
+    const inputPeriods = document.getElementById('inputPeriods');
 
-    // Cập nhật trường hidden trong form
-    if (inputPlan) inputPlan.value = planType;
-    if (inputMult) inputMult.value = multParam;
-
-    // Giá cơ sở
-    const basePrices = {
-        premium: 9.99,
-        vip: 19.99
-    };
-
-    // Kiểm tra gói hợp lệ
-    if (planType !== 'premium' && planType !== 'vip') {
-        showAlert('Invalid membership plan selected. Please return to plans and select a valid tier.');
-        if (btnProceed) btnProceed.disabled = true;
-        return;
-    }
-
-    // Hiển thị giao diện tên gói & tính toán tổng giá theo Multiplier (1x, 5x, 10x)
-    const currentBasePrice = basePrices[planType] || 9.99;
-    const totalPrice = (currentBasePrice * multParam).toFixed(2);
-    const periodText = multParam === 1 ? '/ mo' : ` / ${multParam} mos`;
-
-    if (planType === 'premium') {
-        if (displayPlanName) {
-            displayPlanName.innerText = 'PREMIUM PLAN';
-            displayPlanName.className = 'plan-badge plan-badge-premium';
-        }
-        if (displayPlanPrice) {
-            displayPlanPrice.innerText = `$${totalPrice} ${periodText}`;
-        }
-    } else if (planType === 'vip') {
-        if (displayPlanName) {
-            displayPlanName.innerText = 'VIP PLAN';
-            displayPlanName.className = 'plan-badge plan-badge-vip';
-        }
-        if (displayPlanPrice) {
-            displayPlanPrice.innerText = `$${totalPrice} ${periodText}`;
-        }
-    }
-
-    // Xử lý sự kiện click nút Thanh toán
     if (btnProceed) {
         btnProceed.addEventListener('click', async (e) => {
             e.preventDefault();
@@ -65,9 +21,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const response = await fetch('/api/v1/stripe/create-checkout-session', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                        plan: planType,
-                        mult: multParam 
+                    body: JSON.stringify({
+                        plan_id: inputPlanId ? Number(inputPlanId.value) : undefined,
+                        periods: inputPeriods ? Number(inputPeriods.value) : 1
                     })
                 });
 

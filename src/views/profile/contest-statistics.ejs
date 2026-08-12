@@ -1,0 +1,128 @@
+
+<%
+    // contest + stats do contestService.getContestStatistics dựng; nó đã chặn
+    // người không phải chủ cuộc thi / admin trước khi tới được đây.
+    const c = locals.contest || {};
+    const s = locals.stats || {};
+
+    const longDate = value => value
+        ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+        : 'Not set';
+%>
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Statistics</h1>
+                <p class="page-subtitle"><%= c.title %></p>
+            </div>
+            <a href="/profile/contests" class="btn-gold-outline">← Back to My Contests</a>
+        </div>
+
+        <!-- Thẻ số liệu. Không biểu đồ - đúng yêu cầu "cards only". -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-chart-simple"></i> At a Glance</h3>
+
+            <div class="stats-row">
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= s.views || 0 %></span>
+                    <span class="stat-card-label">Views</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= s.entries || 0 %></span>
+                    <span class="stat-card-label">Entries</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= s.approved || 0 %></span>
+                    <span class="stat-card-label">Approved</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= s.pending || 0 %></span>
+                    <span class="stat-card-label">Pending</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= s.rejected || 0 %></span>
+                    <span class="stat-card-label">Rejected</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= s.hasWinner ? 'Yes' : 'No' %></span>
+                    <span class="stat-card-label">Winner Selected</span>
+                </div>
+            </div>
+
+            <p class="text-muted text-sm" style="margin: 14px 0 0;">
+                Views exclude your own visits.
+                <%= s.participants || 0 %> member<%= s.participants === 1 ? '' : 's' %>
+                <%= s.participants === 1 ? 'has' : 'have' %> entered this contest.
+            </p>
+        </div>
+
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-circle-info"></i> Contest Status</h3>
+            <div class="info-grid">
+                <div class="info-row">
+                    <span class="info-label">Stage</span>
+                    <span class="info-value">
+                        <span class="contest-badge contest-badge-<%= c.status %>"><%= c.status %></span>
+                        <% if (c.isClosingSoon && !c.isDraft) { %>
+                            <span class="contest-badge contest-badge-closing">Closing soon</span>
+                        <% } %>
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Visibility</span>
+                    <span class="info-value">
+                        <% if (c.is_banned) { %>
+                            <span class="contest-badge contest-badge-rejected">Locked by an administrator</span>
+                        <% } else if (c.isDraft) { %>
+                            <span class="contest-badge contest-badge-draft">Draft — only you can see it</span>
+                        <% } else { %>
+                            <span class="contest-badge contest-badge-approved">Published</span>
+                        <% } %>
+                    </span>
+                </div>
+                <% if (c.is_banned && c.ban_reason) { %>
+                    <div class="info-row">
+                        <span class="info-label">Reason</span>
+                        <span class="info-value"><%= c.ban_reason %></span>
+                    </div>
+                <% } %>
+                <div class="info-row">
+                    <span class="info-label">Runs</span>
+                    <span class="info-value"><%= longDate(c.start_date) %> → <%= longDate(c.end_date) %></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Deadline</span>
+                    <span class="info-value">
+                        <% if (c.daysRemaining === null || c.daysRemaining === undefined) { %>
+                            No deadline set
+                        <% } else if (c.daysRemaining < 0) { %>
+                            Passed <%= Math.abs(c.daysRemaining) %> day<%= Math.abs(c.daysRemaining) === 1 ? '' : 's' %> ago
+                        <% } else { %>
+                            <%= c.daysRemaining %> day<%= c.daysRemaining === 1 ? '' : 's' %> left
+                        <% } %>
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Format</span>
+                    <span class="info-value"><%= c.type %> · <%= c.scale %><%= c.location ? ' · ' + c.location : '' %></span>
+                </div>
+            </div>
+
+            <div class="card-actions">
+                <a href="/contests/detail/<%= c.id %>" class="btn-gold-outline">View Contest</a>
+                <a href="/contests/<%= c.id %>/edit" class="btn-gold-outline">Edit Contest</a>
+                <a href="/contests/detail/<%= c.id %>#contest-entries" class="btn-gold-outline">Manage Entries</a>
+            </div>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/profile.js"></script>

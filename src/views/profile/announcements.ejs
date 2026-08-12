@@ -1,0 +1,157 @@
+
+<%- include('../partials/header') %>
+
+<!-- KHÔNG phải trang Announcement độc lập: cùng .dashboard-wrapper và cùng
+     member-sidebar với Dashboard / My Recipes / Contest Center. -->
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Announcements</h1>
+                <p class="page-subtitle">
+                    Everything sent to you, and everything you have submitted.
+                    Announcements are removed automatically after <%= retentionDays %> days.
+                </p>
+            </div>
+        </div>
+
+        <!-- ==========================================================
+             OVERVIEW - số liệu CỦA CHÍNH người dùng này.
+             Dùng lại .stats-row / .stat-card của Dashboard. Không biểu đồ.
+             ========================================================== -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <span class="stat-card-value" id="anStatUnread"><%= overview.unread %></span>
+                <span class="stat-card-label">Unread</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="anStatRead"><%= overview.read %></span>
+                <span class="stat-card-label">Read</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="anStatSent"><%= overview.sent %></span>
+                <span class="stat-card-label">Sent</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="anStatPending"><%= overview.pending %></span>
+                <span class="stat-card-label">Pending Review</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="anStatRejected"><%= overview.rejected %></span>
+                <span class="stat-card-label">Rejected</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="anStatArchived"><%= overview.archived %></span>
+                <span class="stat-card-label">Archived</span>
+            </div>
+        </div>
+
+        <!-- ==========================================================
+             HỘP THƯ: Unread / Read
+             ========================================================== -->
+        <div class="content-card mb-24">
+            <div class="flex-between mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-inbox"></i> Inbox</h3>
+                <button type="button" id="anMarkAllBtn" class="btn-gold-outline">Mark all read</button>
+            </div>
+
+            <div class="announcement-tabs" role="tablist">
+                <button type="button" class="announcement-tab active" data-inbox-tab="unread" role="tab">Unread</button>
+                <button type="button" class="announcement-tab" data-inbox-tab="read" role="tab">Read</button>
+                <button type="button" class="announcement-tab" data-inbox-tab="all" role="tab">All</button>
+            </div>
+
+            <div id="anInboxList" class="announcement-page-list">
+                <div class="empty-state">
+                    <i class="fa-regular fa-hourglass empty-state-icon"></i>
+                    <p class="empty-state-title">Loading announcements…</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================================
+             GỬI THÔNG BÁO - chỉ hiện với người CÓ QUYỀN.
+             `allowedTypes` do service tính; view không tự đoán quyền.
+             ========================================================== -->
+        <% if (allowedTypes && allowedTypes.length > 0) { %>
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-paper-plane"></i> Submit an Announcement</h3>
+            <% if (!access.isAdmin) { %>
+                <p class="field-hint">
+                    Every announcement you submit is reviewed by an administrator before it is
+                    published. Only administrators can choose email delivery.
+                </p>
+            <% } %>
+
+            <form id="anCreateForm" class="settings-form" autocomplete="off">
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="anType">Type</label>
+                        <select id="anType" name="type" required>
+                            <% allowedTypes.forEach(t => { %>
+                                <option value="<%= t %>"><%= t %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                    <% if (access.isAdmin) { %>
+                    <div class="form-group">
+                        <label for="anChannel">Delivery</label>
+                        <select id="anChannel" name="channel">
+                            <option value="website">Website</option>
+                            <option value="website_email">Website + Email</option>
+                            <option value="email">Email only</option>
+                        </select>
+                        <p class="field-hint">System email is sent from <%= settings.supportEmail %>.</p>
+                    </div>
+                    <% } %>
+                </div>
+                <div class="form-group">
+                    <label for="anTitle">Title</label>
+                    <input type="text" id="anTitle" name="title" maxlength="255" required>
+                </div>
+                <div class="form-group">
+                    <label for="anContent">Content</label>
+                    <textarea id="anContent" name="content" rows="4" maxlength="20000" required></textarea>
+                </div>
+
+                <!-- Hạn mức: con số do /api/v1/announcements/quota trả về. -->
+                <div class="announcement-quota" id="anQuota"></div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-gold-solid">
+                        <%= access.isAdmin ? 'Publish' : 'Submit for review' %>
+                    </button>
+                </div>
+            </form>
+        </div>
+        <% } %>
+
+        <!-- ==========================================================
+             ĐÃ GỬI: Sent / Pending Review / Rejected / Archived
+             ========================================================== -->
+        <div class="content-card">
+            <h3 class="card-title"><i class="fa-solid fa-list-check"></i> My Submissions</h3>
+
+            <div class="announcement-tabs" role="tablist">
+                <button type="button" class="announcement-tab active" data-sent-tab="" role="tab">All</button>
+                <button type="button" class="announcement-tab" data-sent-tab="published" role="tab">Sent</button>
+                <button type="button" class="announcement-tab" data-sent-tab="pending" role="tab">Pending Review</button>
+                <button type="button" class="announcement-tab" data-sent-tab="rejected" role="tab">Rejected</button>
+                <button type="button" class="announcement-tab" data-sent-tab="archived" role="tab">Archived</button>
+            </div>
+
+            <div id="anSentList" class="announcement-page-list">
+                <div class="empty-state">
+                    <i class="fa-regular fa-hourglass empty-state-icon"></i>
+                    <p class="empty-state-title">Loading…</p>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/profile-announcements.js"></script>

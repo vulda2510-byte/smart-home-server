@@ -1,0 +1,53 @@
+<%- include('../partials/header') %>
+
+<%
+    // banReason do contestService.applyDetailPolicy đưa xuống. View KHÔNG tự
+    // quyết định ai được xem gì - tới được đây nghĩa là service đã chốt "blocked".
+    //
+    // Trang này cố ý KHÔNG nhận contestId và KHÔNG nạp contest-detail.js /
+    // contest-entries.js, nên không có lượt gọi API nào và không có bất kỳ nút
+    // Join / Like / Rating / Submit / Winners / Statistics / Comments nào.
+    const reason = (locals.banReason || '').trim();
+%>
+
+<main class="contest-detail-page">
+    <div class="container">
+        <nav aria-label="breadcrumb" class="breadcrumb-nav">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/">Home</a></li>
+                <li class="breadcrumb-item"><a href="/contests/list">Contests</a></li>
+                <li class="breadcrumb-item active">Unavailable</li>
+            </ol>
+        </nav>
+
+        <section class="detail-card mb-section">
+            <div class="recipes-empty">
+                <span class="recipes-empty-icon">🚫</span>
+
+                <h1 class="section-title">This Contest Is No Longer Available</h1>
+
+                <p class="text-muted text-lg" style="max-width: 640px; margin: 0 auto;">
+                    This contest has been removed because it violated community guidelines,
+                    privacy rules, or administrative policy.
+                </p>
+
+                <div class="divider mt-30"></div>
+
+                <h2 class="contest-card-eyebrow" style="margin-top: 24px;">Reason</h2>
+                <p class="text-muted" style="max-width: 640px; margin: 0 auto;">
+                    <% if (reason) { %>
+                        <%= reason %>
+                    <% } else { %>
+                        No additional information has been provided.
+                    <% } %>
+                </p>
+
+                <div class="mt-30">
+                    <a href="/contests/list" class="btn btn-outline">Browse other contests</a>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<%- include('../partials/footer') %>

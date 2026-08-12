@@ -1,16 +1,17 @@
 // src/repositories/auth.repository.js
 const { User } = require('../models');
+
 class AuthRepository {
     async findUserForLogin(email) {
-        return null;
+        return User.findOne({ where: { email } });
     }
 
     async createUser(userData) {
-        return null;
+        return User.create(userData);
     }
 
     async getUserProfile(userId) {
-        return null;
+        return User.findByPk(userId);
     }
 }
 

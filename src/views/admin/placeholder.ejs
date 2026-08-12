@@ -1,0 +1,33 @@
+<!-- admin.css đã được style.css @import sẵn nên không link lại ở đây. -->
+
+<%- include('../partials/header') %>
+
+<!-- Trang giữ chỗ cho các mục quản trị sẽ làm ở sprint sau.
+     Vẫn dùng đúng layout + sidebar + component chung, nên điều hướng hoạt động
+     đầy đủ và không có trang nào trông lạc lõng. -->
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title"><%= section.title %></h1>
+                <p class="page-subtitle"><%= section.subtitle %></p>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="empty-state">
+                <i class="fa-regular fa-clock empty-state-icon"></i>
+                <p class="empty-state-title">Coming soon</p>
+                <p class="empty-state-text"><%= section.summary %></p>
+                <div class="card-actions">
+                    <a href="/admin/recipes" class="btn-gold-solid">Go to Recipe Management</a>
+                    <a href="/admin/dashboard" class="btn-gold-outline">Back to Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>

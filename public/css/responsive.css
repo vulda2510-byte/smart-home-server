@@ -6,13 +6,20 @@
 @media (max-width: 1024px) {
     /* 1. Layout & Header */
     .container { padding: 0 20px; }
-    .header { height: auto; padding: 20px 0; position: relative; }
-    .header-inner { flex-direction: column; gap: 20px; }
-    .logo { text-align: center; }
-    .nav { flex-wrap: wrap; gap: 15px; margin: 10px 0; }
-    .nav a { margin: 0 10px; }
+    .header { min-height: 0; height: auto; padding: 20px 0; position: relative; }
+    .header-inner { flex-direction: column; gap: 18px; }
+    .logo { text-align: center; font-size: 1.8rem; letter-spacing: 5px; }
+    .nav { flex-wrap: wrap; justify-content: center; gap: 8px 22px; margin: 0; }
+    .nav a { margin: 0; }
     .gap-buttons { justify-content: center; width: 100%; }
+
+    /* Sprint G Phần 1: chân trang gộp còn hai cột trên máy tính bảng để các
+       cột liên kết không bị bóp thành cột chữ một từ. */
+    .footer-top { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+    .footer-brand { grid-column: 1 / -1; }
+    .footer-brand-text { max-width: 60ch; }
     .footer-content { flex-direction: column; gap: 15px; text-align: center; }
+    .footer-links { justify-content: center; }
 
     /* 2. Home Page */
     .hero-split { flex-direction: column; } /* Cắt đôi màn hình thành xếp chồng */
@@ -28,8 +35,18 @@
    MOBILE RESPONSIVE (Max Width: 768px)
 ========================================= */
 @media (max-width: 768px) {
-    /* 1. Layout & Header */
-    .nav { flex-direction: column; align-items: center; gap: 15px; }
+    /* 1. Layout & Header
+       Sprint G Phần 1: giữ điều hướng xuống dòng theo hàng ngang thay vì ép
+       thành MỘT cột dọc như trước - năm mục xếp dọc đẩy nội dung trang xuống
+       gần một màn hình trên điện thoại. */
+    .nav { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 18px; }
+    .nav a { font-size: 0.75rem; letter-spacing: 1px; padding: 6px 2px; }
+    .logo { font-size: 1.45rem; letter-spacing: 4px; }
+    .header-actions { gap: 16px; flex-wrap: wrap; justify-content: center; }
+
+    .footer { padding-top: 40px; }
+    .footer-top { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-bottom: 28px; }
+    .footer-brand-name { font-size: 1.3rem; }
 
     /* 2. Home Page */
     .hero-title { font-size: 2.2rem; letter-spacing: 2px; }

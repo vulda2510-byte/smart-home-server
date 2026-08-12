@@ -1,0 +1,82 @@
+<%- include('../partials/header') %>
+
+<main class="winners-page">
+    <div class="container" style="max-width: 1000px;">
+        
+        <!-- Header Trang -->
+        <div class="page-header">
+            <h1 class="page-title">HALL OF FAME</h1>
+            <p class="page-subtitle">Honoring the finest chefs across all Cuisine seasons</p>
+        </div>
+
+        <!-- Thanh Lọc Winner -->
+        <div class="winners-card">
+            <!-- Tên trường khớp đúng tham số của /api/v1/hall-of-fame, nên
+                 FormData gửi thẳng lên được mà không phải ánh xạ lại ở JS.
+                 Danh sách năm / hạng / danh mục do controller đưa xuống từ dữ
+                 liệu thật - không ghi cứng trong markup. -->
+            <form id="winnerFilterForm" class="winner-filter-form">
+                <div class="filter-group" style="flex: 1;">
+                    <select name="year" class="form-select-custom">
+                        <option value="">-- All Years --</option>
+                        <% (years || []).forEach(y => { %>
+                            <option value="<%= y %>">Year <%= y %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div class="filter-group" style="flex: 1;">
+                    <select name="rank" class="form-select-custom">
+                        <option value="">-- All Ranks --</option>
+                        <% (rankLabels || []).forEach(r => { %>
+                            <option value="<%= r.rank %>"><%= r.label %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div class="filter-group" style="flex: 1;">
+                    <select name="category" class="form-select-custom">
+                        <option value="">-- All Categories --</option>
+                        <% (categories || []).forEach(cat => { %>
+                            <option value="<%= cat.slug %>"><%= cat.name %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div class="filter-group" style="flex: 2;">
+                    <input type="text" name="search" class="form-input-custom"
+                           placeholder="Search by contest, member, or prize...">
+                </div>
+                <div class="filter-group" style="flex: 1;">
+                    <button type="submit" class="btn-search">Search</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Bảng hiển thị Winner -->
+        <div class="winners-card" style="padding: 0; overflow: hidden;">
+            <div class="table-responsive-custom">
+                <table class="winners-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 18%;" class="text-center">Rank</th>
+                            <th style="width: 22%;">Member</th>
+                            <th style="width: 30%;">Contest</th>
+                            <th style="width: 18%;">Prize</th>
+                            <th style="width: 12%;" class="text-center">Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="winnersTableBody">
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-muted">
+                                Loading winners data...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</main>
+
+<!-- JS phụ trách load data riêng biệt -->
+<script src="/js/winners.js"></script>
+<%- include('../partials/footer') %>

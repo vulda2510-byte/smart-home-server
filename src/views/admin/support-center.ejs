@@ -1,0 +1,216 @@
+<!-- Admin > Support Center (Sprint 7, Phần 4) - bảng số liệu HỢP NHẤT.
+     Cùng layout, cùng sidebar, cùng .stats-row/.stat-card với mọi trang quản trị
+     khác. KHÔNG nạp thêm thư viện biểu đồ nào: phân bố hiển thị bằng danh sách
+     con số, đúng như Admin > Feedback và Admin > Contact đã làm.
+
+     Trang này KHÔNG thay hai hộp thư kia. Nó là tầng nhìn tổng; việc xử lý từng
+     phiếu vẫn diễn ra ở /admin/feedback và /admin/contact. -->
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Support Center</h1>
+                <p class="page-subtitle">
+                    Combined statistics for Feedback and Contact, plus ticket lookup across both
+                    channels. Open a ticket from
+                    <a href="/admin/feedback">Feedback</a> or
+                    <a href="/admin/contact">Contact Requests</a> to reply to it.
+                </p>
+            </div>
+        </div>
+
+        <!-- Bộ lọc khoảng ngày. Áp dụng cho CẢ ba nhóm thẻ bên dưới, vì cùng một
+             bộ lọc được chuyển xuống hai service con. -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-filter"></i> Reporting Period</h3>
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">From</span>
+                    <input type="date" id="scFrom">
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">To</span>
+                    <input type="date" id="scTo">
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="scReset" class="btn-gold-outline">Reset</button>
+                    <span class="field-hint">Leave both empty for all time.</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             NHÓM 1 - Toàn Support Center
+             ============================================================ -->
+        <h3 class="sc-section-title">Support Center Overview</h3>
+        <div class="stats-row">
+            <div class="stat-card">
+                <span class="stat-card-value" id="scTotal">—</span>
+                <span class="stat-card-label">Total Tickets</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scOpen">—</span>
+                <span class="stat-card-label">Open Tickets</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scClosed">—</span>
+                <span class="stat-card-label">Closed Tickets</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scFirstResponse">—</span>
+                <span class="stat-card-label">Avg First Response</span>
+                <span class="sc-stat-note" id="scFirstResponseNote"></span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scResolution">—</span>
+                <span class="stat-card-label">Avg Resolution</span>
+                <span class="sc-stat-note" id="scResolutionNote"></span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scSpam">—</span>
+                <span class="stat-card-label">Spam</span>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             NHÓM 2 - Feedback
+             ============================================================ -->
+        <h3 class="sc-section-title">
+            Feedback <a href="/admin/feedback" class="sc-section-link">Open inbox &rsaquo;</a>
+        </h3>
+        <div class="stats-row">
+            <div class="stat-card">
+                <span class="stat-card-value" id="scFbTotal">—</span>
+                <span class="stat-card-label">Total</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scFbNew">—</span>
+                <span class="stat-card-label">New</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scFbProgress">—</span>
+                <span class="stat-card-label">In Progress</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scFbResolved">—</span>
+                <span class="stat-card-label">Resolved</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scFbArchived">—</span>
+                <span class="stat-card-label">Archived</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scFbSpam">—</span>
+                <span class="stat-card-label">Spam</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scFbRating">—</span>
+                <span class="stat-card-label">Average Rating</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scFbWeekly">—</span>
+                <span class="stat-card-label">This Week</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scFbMonthly">—</span>
+                <span class="stat-card-label">This Month</span>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             NHÓM 3 - Contact
+             ============================================================ -->
+        <h3 class="sc-section-title">
+            Contact Requests <a href="/admin/contact" class="sc-section-link">Open inbox &rsaquo;</a>
+        </h3>
+        <div class="stats-row">
+            <div class="stat-card">
+                <span class="stat-card-value" id="scCtTotal">—</span>
+                <span class="stat-card-label">Total</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scCtNew">—</span>
+                <span class="stat-card-label">New</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scCtProgress">—</span>
+                <span class="stat-card-label">In Progress</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scCtAwaiting">—</span>
+                <span class="stat-card-label">Awaiting Reply</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scCtResolved">—</span>
+                <span class="stat-card-label">Resolved</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scCtArchived">—</span>
+                <span class="stat-card-label">Archived</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scCtWeekly">—</span>
+                <span class="stat-card-label">This Week</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="scCtMonthly">—</span>
+                <span class="stat-card-label">This Month</span>
+            </div>
+        </div>
+
+        <!-- Phân bố: bốn danh sách con số, không biểu đồ. -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-chart-simple"></i> Distribution</h3>
+            <div class="form-row-2">
+                <div>
+                    <p class="admin-field-label">Feedback by status</p>
+                    <ul class="fb-distribution" id="scFbStatusDist"><li>—</li></ul>
+                    <p class="admin-field-label mt-24">Feedback by category</p>
+                    <ul class="fb-distribution" id="scFbCategoryDist"><li>—</li></ul>
+                </div>
+                <div>
+                    <p class="admin-field-label">Contact by status</p>
+                    <ul class="fb-distribution" id="scCtStatusDist"><li>—</li></ul>
+                    <p class="admin-field-label mt-24">Contact by topic</p>
+                    <ul class="fb-distribution" id="scCtCategoryDist"><li>—</li></ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             Tra cứu mã phiếu - một ô cho CẢ hai module
+             ============================================================ -->
+        <div class="content-card">
+            <h3 class="card-title"><i class="fa-solid fa-magnifying-glass"></i> Ticket Lookup</h3>
+            <p class="field-hint mb-24">
+                Enter a full ticket number. Feedback tickets start with
+                <code>FB-</code> and contact tickets start with <code>CT-</code>.
+            </p>
+
+            <div class="admin-filter-grid">
+                <label class="admin-field sc-lookup-field">
+                    <span class="admin-field-label">Ticket number</span>
+                    <input type="text" id="scLookupInput" maxlength="30"
+                           placeholder="FB-20260805-000001" autocomplete="off">
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="scLookupBtn" class="btn-gold-solid">Look up</button>
+                </div>
+            </div>
+
+            <div id="scLookupResult" class="mt-24"></div>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<!-- Bộ vẽ lịch sử dùng chung - khung tra cứu mã phiếu hiển thị đúng ba khối
+     Timeline / Reply History / Notification History như trang Profile. -->
+<script src="/js/support-timeline.js"></script>
+<script src="/js/admin-support-center.js"></script>

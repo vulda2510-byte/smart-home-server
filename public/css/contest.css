@@ -1,0 +1,520 @@
+/* public/css/contest.css
+   Phần giao diện RIÊNG của module Contests.
+
+   NGUYÊN TẮC (giống tips.css): Contests dùng lại hệ thống thiết kế của
+   Recipes/Tips, file này CHỈ chứa những gì hai module kia chưa có:
+     - huy hiệu trạng thái cuộc thi (upcoming / ongoing / closed / closing soon)
+     - vài chi tiết riêng của thẻ Contest
+     - breakpoint cho lưới Contest
+
+   Dùng lại và KHÔNG khai báo lại:
+     .recipes-header .section-title .recipes-filters-premium .filter-search-bar
+     .search-premium .filter-controls-row .filter-categories .filter-dropdowns
+     .select-premium .recipes-grid .card .recipe-card .card-img .card-body
+     .card-footer .category-label .meta-text .divider .pagination-wrapper
+     .pagination .recipes-empty .recipes-upgrade-banner .form-input .form-label
+     .media-fallback .tip-upload-row .tip-image-preview .tip-upload-status
+     .field-error .form-error-list                        (tips.css / recipe-access.css) */
+
+/* =========================================================
+   1. THẺ CONTEST
+   Kế thừa .recipe-card; chỉ thêm phần Recipes không có.
+========================================================= */
+.contest-card-link {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    text-decoration: none;
+    color: inherit;
+}
+
+.contest-card-media {
+    position: relative;
+}
+
+/* Huy hiệu nổi trên ảnh, không chiếm chỗ trong luồng chữ */
+.contest-card-flags {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    z-index: 1;
+}
+
+.contest-card-eyebrow {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--primary-color);
+    margin-bottom: 8px;
+}
+
+.contest-card-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 16px;
+}
+
+.contest-card-manage {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+}
+
+/* Nút Xoá dạng chữ, hợp với .text-link bên cạnh */
+.btn-link-danger {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: bold;
+    letter-spacing: 1px;
+    color: #b3261e;
+    cursor: pointer;
+}
+
+.btn-link-danger:hover { text-decoration: underline; }
+.btn-link-danger:disabled { opacity: 0.5; cursor: default; }
+
+/* =========================================================
+   2. HUY HIỆU TRẠNG THÁI
+   Cùng hình khối với .tier-badge (Recipes) và .tip-badge (Tips) để ba module
+   thống nhất; chỉ khác bộ màu vì ý nghĩa khác nhau.
+========================================================= */
+.contest-badge {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+/* Sắp diễn ra - trung tính */
+.contest-badge-upcoming {
+    background: var(--white);
+    color: var(--text-muted);
+    border: 1px solid var(--border-color);
+}
+
+/* Đang diễn ra - vàng gold đặc, nổi nhất vì đây là thứ người dùng cần thấy */
+.contest-badge-ongoing {
+    background: var(--primary-color);
+    color: var(--white);
+    border: 1px solid var(--primary-color);
+}
+
+/* Đã kết thúc - nền tối, chữ nhạt */
+.contest-badge-closed {
+    background: var(--black);
+    color: #bdbdbd;
+    border: 1px solid var(--black);
+}
+
+/* Sắp đóng đăng ký - đỏ cảnh báo, chỉ hiện khi còn <= 7 ngày */
+.contest-badge-closing {
+    background: #b3261e;
+    color: var(--white);
+    border: 1px solid #b3261e;
+}
+
+.contest-badge-featured {
+    background: var(--white);
+    color: var(--primary-color);
+    border: 1px solid var(--primary-color);
+}
+
+.contest-badge-draft {
+    background: var(--bg-alt);
+    color: var(--text-muted);
+    border: 1px dashed var(--border-color);
+}
+
+/* =========================================================
+   3. FORM
+========================================================= */
+.contest-form-page {
+    padding-bottom: 80px;
+}
+
+/* Ô ngày giờ dùng chung .form-input nhưng cần chiều cao khớp với input chữ */
+.contest-form-page input[type="datetime-local"] {
+    min-height: 44px;
+}
+
+/* =========================================================
+   4. RESPONSIVE
+   .recipes-grid không khai báo breakpoint nào; sửa nó sẽ đổi cả trang Recipes
+   nên Contests tự thu gọn lưới của mình qua class phụ .contests-grid.
+========================================================= */
+@media (max-width: 1024px) {
+    .contests-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .contests-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .contest-card-manage {
+        gap: 10px;
+    }
+}
+
+/* =========================================================
+   5. TRẠNG THÁI DUYỆT BÀI DỰ THI (Sprint 2)
+   Dùng lại hình khối .contest-badge ở trên, chỉ thêm bộ màu cho ba trạng thái
+   pending / approved / rejected.
+========================================================= */
+.contest-badge-pending {
+    background: var(--bg-alt);
+    color: var(--text-muted);
+    border: 1px dashed var(--border-color);
+}
+
+.contest-badge-approved {
+    background: var(--primary-color);
+    color: var(--white);
+    border: 1px solid var(--primary-color);
+}
+
+.contest-badge-rejected {
+    background: #b3261e;
+    color: var(--white);
+    border: 1px solid #b3261e;
+}
+
+/* =========================================================
+   6. QUICK ACTIONS CỦA CHỦ CUỘC THI (Sprint 3)
+   Thanh nút hiện trên trang chi tiết khi người xem là chủ cuộc thi / admin,
+   để họ không phải quay về Profile mới sửa được.
+   Dùng lại .btn .btn-outline .btn-sm có sẵn - ở đây chỉ là hộp chứa.
+========================================================= */
+.owner-actions-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    border: 1px dashed var(--primary-color);
+    border-radius: 8px;
+    background: var(--bg-alt);
+}
+
+.owner-actions-label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--primary-color);
+}
+
+.owner-actions-buttons {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+    .owner-actions-bar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+/* =========================================================
+   7. TRANG QUẢN LÝ CUỘC THI (Sprint 4)
+
+   Dùng lại nguyên vẹn của khu Quản trị (admin.css):
+     .admin-recipe-row .admin-recipe-head .admin-recipe-title .admin-recipe-meta
+     .admin-recipe-flags .admin-recipe-actions .admin-filter-grid .admin-field
+     .admin-pagination .admin-page-btn .select-tier .btn-toggle-featured
+     .content-card .stat-card .empty-state .btn-view .btn-danger-outline
+
+   Ở đây CHỈ khai báo phần hai file kia chưa có: bố cục dòng có ảnh thu nhỏ, ô
+   chọn hàng loạt và thanh thao tác hàng loạt. Cố ý KHÔNG dùng .admin-tip-*
+   của tips.css - Contests không được phụ thuộc vào file của module Tips.
+========================================================= */
+.admin-contest-row {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+}
+
+.admin-contest-thumb {
+    flex: 0 0 84px;
+    height: 64px;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    background: #f5f5f5;
+}
+
+.admin-contest-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.admin-contest-thumb .media-fallback {
+    font-size: 1.1rem;
+}
+
+.admin-contest-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.admin-contest-excerpt {
+    font-size: 0.85rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+    margin: 8px 0 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.admin-row-check {
+    flex: 0 0 auto;
+    padding-top: 4px;
+    cursor: pointer;
+}
+
+.admin-bulk-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+/* Thanh thao tác hàng loạt: chỉ hiện khi đã chọn ít nhất một dòng
+   (thuộc tính `hidden` do JS bật/tắt). */
+.admin-bulk-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.admin-bulk-bar[hidden] {
+    display: none;
+}
+
+.admin-bulk-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.admin-bulk-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.admin-bulk-actions button {
+    text-transform: capitalize;
+}
+
+@media (max-width: 768px) {
+    .admin-contest-row {
+        flex-wrap: wrap;
+    }
+
+    .admin-bulk-bar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+/* =========================================================
+   8. TRAO GIẢI (Sprint 5)
+   Dùng lại hình khối .contest-badge ở mục 2 cho huy hiệu hạng; ở đây chỉ thêm
+   bộ màu ba hạng và bố cục một dòng kết quả.
+========================================================= */
+.contest-badge-rank-1 {
+    background: var(--primary-color);
+    color: var(--white);
+    border: 1px solid var(--primary-color);
+}
+
+.contest-badge-rank-2 {
+    background: var(--white);
+    color: var(--primary-color);
+    border: 1px solid var(--primary-color);
+}
+
+.contest-badge-rank-3 {
+    background: var(--bg-alt);
+    color: var(--text-muted);
+    border: 1px solid var(--border-color);
+}
+
+.contest-winners-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.contest-winner-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.contest-winner-row:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.contest-winner-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.contest-winner-title {
+    margin: 0 0 4px;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+/* Winner profile (Sprint 5 completion pass) - cùng khuôn avatar tròn với
+   header/dashboard, không bịa kiểu dáng mới. */
+.contest-winner-avatar {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.contest-winner-avatar-fallback {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--primary-color);
+    color: #fff;
+    font-weight: 700;
+}
+
+.contest-winner-announcement-link {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 0.85rem;
+}
+
+/* Giải đã bị thu hồi (Hall of Fame): vẫn hiện trong lịch sử cuộc thi nhưng
+   làm mờ đi và ghi rõ lý do. KHÔNG xoá khỏi danh sách. */
+.contest-winner-row.is-revoked {
+    opacity: .65;
+}
+
+.contest-winner-row.is-revoked .contest-winner-title {
+    text-decoration: line-through;
+}
+
+.contest-winner-revoked {
+    margin: 6px 0 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+/* Bảng chấm giải trong khu Quản trị: mỗi hạng một dòng. */
+.admin-judge-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.admin-judge-row:last-child {
+    border-bottom: none;
+}
+
+.admin-judge-rank {
+    flex: 0 0 110px;
+}
+
+.admin-judge-pick {
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.admin-judge-actions {
+    display: inline-flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* Xem trước Contest Winner Announcement (Sprint 5 completion pass). Dùng lại
+   màu nền/viền của .content-card thay vì bịa bảng màu mới. */
+.admin-judge-announcement-panel {
+    margin: 0 0 14px;
+    padding: 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-alt);
+}
+
+.admin-judge-announcement-body {
+    font-size: 0.92rem;
+    line-height: 1.5;
+    margin-bottom: 4px;
+}
+
+.admin-judge-announcement-body p {
+    margin: 0 0 6px;
+}
+
+@media (max-width: 600px) {
+    .admin-judge-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
+/* ==============================================================
+   HALL OF FAME (Sprint 5 Extension)
+   Chỉ bổ sung phần CHƯA có: ô sửa rộng hơn modal thông báo mặc định.
+   Bảng quản trị dùng lại nguyên .announcement-card / .stats-row /
+   .admin-filter-grid; trang công khai dùng lại nguyên .winners-table.
+   ============================================================== */
+
+/* .app-modal-card mặc định canh giữa và rộng 420px - hợp cho hộp thoại một
+   câu, nhưng ô sửa là một biểu mẫu nên cần rộng hơn và canh trái. */
+.hof-edit-card {
+    max-width: 640px;
+    text-align: left;
+    max-height: 88vh;
+    overflow-y: auto;
+}
+
+.hof-edit-card .card-title {
+    margin-bottom: 18px;
+}
+

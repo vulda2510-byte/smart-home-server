@@ -1,0 +1,123 @@
+<%- include('../partials/header') %>
+
+<main class="contest-detail-page">
+    <div class="container">
+        <div id="contestData" 
+             data-contest-id="<%= contestId %>" 
+             data-logged-in="<%= locals.user ? 'true' : 'false' %>">
+        </div>
+
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="breadcrumb-nav">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/">Home</a></li>
+                <li class="breadcrumb-item"><a href="/contests">Contests</a></li>
+                <li class="breadcrumb-item active">Contest Detail</li>
+            </ol>
+        </nav>
+
+        <!-- 1. Hero / Thông tin tổng quan Contest -->
+        <section id="contestDetailSection" class="detail-card mb-section">
+            <div class="text-center py-5">
+                <p class="text-muted">Loading contest details...</p>
+            </div>
+        </section>
+
+        <!-- 2. Thanh Đánh Giá & Tuơng Tác (Rating & Likes) -->
+        <section class="detail-card rating-card mb-section">
+            <div class="rating-wrapper">
+                <div class="rating-info">
+                    <h3>CONTEST RATING</h3>
+                    <p class="text-muted">Calculated from user engagement and direct submissions.</p>
+                </div>
+                <div class="rating-actions">
+                    <button id="likeBtn" class="btn btn-outline">
+                        LIKE RATE: <span id="likeCount" class="font-bold">0</span>
+                    </button>
+                    <div id="starRate" class="score-badge">SCORE: <span id="scoreVal">0.0</span> / 5.0</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Khu vực Hành Động (Đăng ký Offline / Form Nộp bài Online) -->
+        <section id="actionArea" class="mb-section"></section>
+
+        <!-- 4. Kết quả trao giải (Sprint 5)
+             Dùng lại .detail-card / .section-title / .empty-state có sẵn; nội
+             dung do contest-detail.js đổ vào từ chính payload chi tiết. -->
+        <section id="winnersSection" class="detail-card mb-section">
+            <h2 class="section-title">CONTEST WINNERS</h2>
+            <div id="winnersList"></div>
+        </section>
+
+        <!-- 5. Danh sách bài dự thi (Chỉ hiển thị với Contest Online) -->
+        <section id="submissionsSection" class="mb-section d-none">
+            <h2 class="section-title">SUBMITTED ENTRIES</h2>
+            <div class="submissions-grid" id="submissionsList"></div>
+        </section>
+
+        <!-- 5. Khu vực Bình Luận Cộng Đồng -->
+        <section class="detail-card comments-card mb-section">
+            <h2 class="section-title">COMMUNITY DISCUSSION</h2>
+            
+            <% if (locals.user) { %>
+                <form id="commentForm" class="comment-form">
+                    <input type="text" id="commentInput" class="form-control" placeholder="Write a comment..." required>
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                </form>
+            <% } else { %>
+                <div class="notice-box mb-20">
+                    Please <a href="/login" class="link-gold">Login</a> to join the conversation.
+                </div>
+            <% } %>
+
+            <div id="commentList" class="comment-list"></div>
+        </section>
+    </div>
+
+    <!-- ==================================================================
+         BÀI DỰ THI (Sprint 2)
+         ==================================================================
+         Section nhúng, độc lập với phần bình luận ở trên: mọi id mang tiền tố
+         "entries", trạng thái do /js/contest-entries.js quản lý riêng và dữ
+         liệu lấy từ /api/v1/contest-entries?contest_id=...
+         Server đã lọc sẵn (khách chỉ thấy bài đã duyệt).
+         ================================================================== -->
+    <section id="contest-entries" class="container mt-section"
+             data-contest-id="<%= contestId %>">
+        <div class="divider"></div>
+
+        <section class="recipes-header text-center mt-section">
+            <h2 class="section-title">Contest Entries</h2>
+            <p class="text-muted" style="max-width: 600px; margin: 0 auto;">
+                Dishes submitted by our members for this contest.
+            </p>
+        </section>
+
+        <div class="flex-between mt-30">
+            <span class="text-muted text-sm" id="entriesCount"></span>
+            <a href="/contests/<%= contestId %>/enter" class="btn btn-primary btn-sm"
+               id="enterContestBtn" hidden>+ Enter this contest</a>
+        </div>
+
+        <div class="recipes-filters-premium mt-30">
+            <div class="filter-search-bar">
+                <input type="text" id="entrySearchInput" class="form-input search-premium"
+                       placeholder="Search entries by title, description or author..."
+                       aria-label="Search contest entries">
+            </div>
+        </div>
+
+        <div class="divider mt-30"></div>
+
+        <section id="entriesGridContainer" class="recipes-grid contests-grid mt-30" aria-live="polite">
+            <p class="text-muted text-center w-100" style="grid-column: 1/-1;">Loading entries...</p>
+        </section>
+
+        <section id="entriesPaginationWrapper" class="pagination-wrapper mt-section flex-center"></section>
+    </section>
+</main>
+
+<script src="/js/contest-detail.js"></script>
+<script src="/js/contest-entries.js"></script>
+<%- include('../partials/footer') %>

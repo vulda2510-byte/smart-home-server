@@ -209,12 +209,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchInput = document.getElementById('searchInput');
     const searchResults = document.getElementById('searchResults');
 
-    function escapeHtml(value) {
-        return String(value ?? '').replace(/[&<>"']/g, ch => ({
-            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-        })[ch]);
-    }
-
     function renderSearchResults(users) {
         if (!users.length) {
             searchResults.innerHTML =
@@ -313,6 +307,220 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             } catch (error) {
                 console.error('Error unfollowing chef:', error);
+                alert('Connection error. Please try again.');
+                btn.disabled = false;
+            }
+        });
+    });
+
+    // --- Delete own recipe (from the My Recipes tab) ---
+    // Server vẫn kiểm tra quyền sở hữu; nút này chỉ là lối tắt trên giao diện.
+    // Sprint G Phần 1: dùng hộp thoại xác nhận dùng chung thay vì confirm() của
+    // trình duyệt - backend xoá MỀM (chuyển vào Trash), nên lời văn phải nói
+    // đúng điều đó thay vì tuyên bố "không thể hoàn tác" như trước.
+    document.querySelectorAll('.btn-delete-recipe').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const recipeId = btn.getAttribute('data-recipe-id');
+            // confirmAction() không chặn luồng như confirm() của trình duyệt, nên
+            // nút phải tự khoá NGAY khi bấm để một cú double-click không mở hai
+            // hộp thoại xác nhận chồng nhau.
+            if (!recipeId || btn.disabled) return;
+            btn.disabled = true;
+            const confirmed = await window.LifecycleUI.confirmAction({
+                title: 'Delete this recipe?',
+                lead: 'This recipe will be moved to Trash and removed from public view.',
+                detail: 'It is not permanently deleted immediately - an administrator can still restore it afterwards.',
+                confirmLabel: 'Delete recipe',
+                danger: true
+            });
+            if (!confirmed) { btn.disabled = false; return; }
+            try {
+                const response = await fetch(`/api/v1/recipes/${recipeId}`, {
+                    method: 'DELETE',
+                    credentials: 'same-origin'
+                });
+
+                if (response.status === 204) {
+                    const panel = btn.closest('.sub-panel');
+                    btn.closest('.profile-recipe-card')?.remove();
+
+                    const remaining = panel ? panel.querySelectorAll('.profile-recipe-card').length : 0;
+                    const countEl = document.querySelector('.sub-tab-btn[data-sub="my-recipes"] .sub-tab-count');
+                    if (countEl) countEl.textContent = remaining;
+
+                    if (panel && remaining === 0) {
+                        panel.innerHTML =
+                            '<div class="empty-state">' +
+                            '<i class="fa-regular fa-file-lines empty-state-icon"></i>' +
+                            '<p class="empty-state-title">No recipes yet</p>' +
+                            '<p class="empty-state-text">Recipes you publish will appear here.</p>' +
+                            '</div>';
+                    }
+                    return;
+                }
+
+                const result = await response.json().catch(() => ({}));
+                alert(result.message || 'Could not delete the recipe.');
+                btn.disabled = false;
+            } catch (error) {
+                console.error('Error deleting recipe:', error);
+                alert('Connection error. Please try again.');
+                btn.disabled = false;
+            }
+        });
+    });
+
+    // --- Delete own tip (from the My Tips page) ---
+    // Cùng khuôn với nút xoá công thức ở trên: server vẫn kiểm tra quyền sở hữu,
+    // nút này chỉ là lối tắt trên giao diện.
+    document.querySelectorAll('.btn-delete-tip').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const tipId = btn.getAttribute('data-tip-id');
+            if (!tipId || btn.disabled) return;
+            btn.disabled = true;
+            const confirmed = await window.LifecycleUI.confirmAction({
+                title: 'Delete this tip?',
+                lead: 'This tip will be moved to Trash and removed from public view.',
+                detail: 'It is not permanently deleted immediately - an administrator can still restore it afterwards.',
+                confirmLabel: 'Delete tip',
+                danger: true
+            });
+            if (!confirmed) { btn.disabled = false; return; }
+            try {
+                const response = await fetch(`/api/v1/tips/${tipId}`, {
+                    method: 'DELETE',
+                    credentials: 'same-origin'
+                });
+
+                if (response.status === 204) {
+                    const panel = btn.closest('.sub-panel');
+                    btn.closest('.profile-recipe-card')?.remove();
+
+                    const remaining = panel ? panel.querySelectorAll('.profile-recipe-card').length : 0;
+                    const countEl = document.querySelector('.sub-tab-btn[data-sub="my-tips"] .sub-tab-count');
+                    if (countEl) countEl.textContent = remaining;
+
+                    if (panel && remaining === 0) {
+                        panel.innerHTML =
+                            '<div class="empty-state">' +
+                            '<i class="fa-regular fa-lightbulb empty-state-icon"></i>' +
+                            '<p class="empty-state-title">No tips yet</p>' +
+                            '<p class="empty-state-text">Cooking tips you publish will appear here.</p>' +
+                            '</div>';
+                    }
+                    return;
+                }
+
+                const result = await response.json().catch(() => ({}));
+                alert(result.message || 'Could not delete the tip.');
+                btn.disabled = false;
+            } catch (error) {
+                console.error('Error deleting tip:', error);
+                alert('Connection error. Please try again.');
+                btn.disabled = false;
+            }
+        });
+    });
+
+    // --- Withdraw own contest entry (from the My Contest Entries page) ---
+    // Cùng khuôn với hai nút xoá ở trên; server vẫn kiểm tra quyền sở hữu.
+    document.querySelectorAll('.btn-delete-entry').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const entryId = btn.getAttribute('data-entry-id');
+            if (!entryId || btn.disabled) return;
+            btn.disabled = true;
+            const confirmed = await window.LifecycleUI.confirmAction({
+                title: 'Withdraw this entry?',
+                lead: 'This entry will be moved to Trash and removed from the contest.',
+                detail: 'It is not permanently deleted immediately - it can still be restored afterwards.',
+                confirmLabel: 'Withdraw entry',
+                danger: true
+            });
+            if (!confirmed) { btn.disabled = false; return; }
+            try {
+                const response = await fetch(`/api/v1/contest-entries/${entryId}`, {
+                    method: 'DELETE',
+                    credentials: 'same-origin'
+                });
+
+                if (response.status === 204) {
+                    const panel = btn.closest('.sub-panel');
+                    btn.closest('.profile-recipe-card')?.remove();
+
+                    const remaining = panel ? panel.querySelectorAll('.profile-recipe-card').length : 0;
+                    const countEl = document.querySelector('.sub-tab-btn[data-sub="my-entries"] .sub-tab-count');
+                    if (countEl) countEl.textContent = remaining;
+
+                    if (panel && remaining === 0) {
+                        panel.innerHTML =
+                            '<div class="empty-state">' +
+                            '<i class="fa-regular fa-star empty-state-icon"></i>' +
+                            '<p class="empty-state-title">No entries yet</p>' +
+                            '<p class="empty-state-text">Contest entries you submit will appear here.</p>' +
+                            '<a href="/contests/list" class="btn-gold-outline">Browse Contests</a>' +
+                            '</div>';
+                    }
+                    return;
+                }
+
+                const result = await response.json().catch(() => ({}));
+                alert(result.message || 'Could not withdraw the entry.');
+                btn.disabled = false;
+            } catch (error) {
+                console.error('Error withdrawing entry:', error);
+                alert('Connection error. Please try again.');
+                btn.disabled = false;
+            }
+        });
+    });
+
+    // --- Delete own contest (from the My Contests page) ---
+    // Cùng khuôn với các nút xoá khác trong tệp này (soft delete qua
+    // DELETE /api/v1/contests/:id, khôi phục được qua Epic Content Lifecycle).
+    document.querySelectorAll('.btn-delete-contest').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const contestId = btn.getAttribute('data-contest-id');
+            if (!contestId || btn.disabled) return;
+            btn.disabled = true;
+            const confirmed = await window.LifecycleUI.confirmAction({
+                title: 'Delete this contest?',
+                lead: 'This contest will be moved to Trash and removed from public view.',
+                detail: 'Entries already submitted are kept. It is not permanently deleted immediately - an administrator can still restore it afterwards.',
+                confirmLabel: 'Delete contest',
+                danger: true
+            });
+            if (!confirmed) { btn.disabled = false; return; }
+            try {
+                const response = await fetch(`/api/v1/contests/${contestId}`, {
+                    method: 'DELETE',
+                    credentials: 'same-origin'
+                });
+
+                if (response.status === 204) {
+                    const panel = btn.closest('.sub-panel');
+                    btn.closest('.profile-recipe-card')?.remove();
+
+                    const remaining = panel ? panel.querySelectorAll('.profile-recipe-card').length : 0;
+                    const countEl = document.querySelector('.sub-tab-btn[data-sub="my-contests"] .sub-tab-count');
+                    if (countEl) countEl.textContent = remaining;
+
+                    if (panel && remaining === 0) {
+                        panel.innerHTML =
+                            '<div class="empty-state">' +
+                            '<i class="fa-solid fa-trophy empty-state-icon"></i>' +
+                            '<p class="empty-state-title">You haven\'t hosted a contest yet</p>' +
+                            '<p class="empty-state-text">Contests you host will appear here.</p>' +
+                            '<a href="/contests/list" class="btn-gold-outline">Browse Contests</a>' +
+                            '</div>';
+                    }
+                    return;
+                }
+
+                const result = await response.json().catch(() => ({}));
+                alert(result.message || 'Could not delete the contest.');
+                btn.disabled = false;
+            } catch (error) {
+                console.error('Error deleting contest:', error);
                 alert('Connection error. Please try again.');
                 btn.disabled = false;
             }

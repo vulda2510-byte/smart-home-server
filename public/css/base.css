@@ -9,6 +9,42 @@
     --border-color: #E5E5E5;  /* Viền xám mảnh */
     --black: #000000;
     --white: #FFFFFF;
+
+    /* ---------------------------------------------------------------
+       Sprint G Phần 1 (UI Final Polish) - CHỈ THÊM, không đổi giá trị nào
+       ở trên. Toàn bộ giá trị dưới đây lấy lại từ bảng màu sẵn có, không
+       thêm màu mới.
+
+       Vì sao cần --gold-strong: #C5A059 trên nền TRẮNG chỉ đạt tỷ lệ tương
+       phản 2.46:1 - dưới cả ngưỡng 3:1 của chữ lớn (WCAG 2.1 SC 1.4.3),
+       nên chữ vàng trên nền trắng hiện đang khó đọc. #A88746 (đã có sẵn ở
+       --primary-hover) đạt 3.25:1 nên dùng được cho TIÊU ĐỀ LỚN (>=24px)
+       trên nền trắng. Chữ nhỏ trên nền trắng dùng --text-color.
+       Trên nền ĐEN thì #C5A059 đạt 8.55:1 - thoải mái cho mọi cỡ chữ.
+       --------------------------------------------------------------- */
+    --gold: #C5A059;          /* = --primary-color, dùng trên nền đen/ảnh tối */
+    --gold-strong: #A88746;   /* = --primary-hover, dùng cho tiêu đề lớn trên nền trắng */
+
+    /* Chữ hiển thị kiểu tạp chí ẩm thực. Chỉ dùng phông có sẵn trong hệ
+       điều hành - không nạp thêm webfont, không thêm thư viện. */
+    --font-display: Georgia, 'Times New Roman', Times, serif;
+    --font-body: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+
+    /* Thang khoảng cách 4px. Thay cho các số lẻ rải rác trong từng trang. */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+    --space-7: 48px;
+    --space-8: 64px;
+    --space-9: 96px;
+
+    /* Thời lượng chuyển động: giữ trong khoảng 150-300ms. */
+    --t-fast: 160ms;
+    --t-base: 220ms;
+    --ease: cubic-bezier(0.4, 0, 0.2, 1);
 }
 /* 1. Chuyển background các thẻ Card Info sang màu đen */
 .card-info, 
@@ -67,4 +103,46 @@ img {
     max-width: 100%;
     height: auto;
     display: block;
+}
+
+/* Sprint G Phần 1 - LỖI CÓ SẴN: thuộc tính `hidden` của HTML chỉ tương đương
+   `display: none`, nên BẤT KỲ quy tắc nào đặt display cho phần tử đó đều ghi
+   đè nó. Trong dự án này .card đặt `display: flex`, vì vậy các khối báo lỗi
+   dùng `<div class="card p-20" hidden>` (form Recipe, form Contest, form
+   Contest Entry) vẫn hiện ra thành một dải trắng rỗng ngay cả khi không có
+   thông báo nào. Đây là quy tắc chuẩn mà mọi bộ reset CSS đều có. */
+[hidden] {
+    display: none !important;
+}
+
+/* =========================================================
+   Sprint G Phần 1: hai quy tắc trợ năng dùng chung.
+   ========================================================= */
+
+/* Vành focus nhìn thấy được cho bàn phím. WCAG 2.1 SC 1.4.11 đòi vành focus
+   tương phản tối thiểu 3:1 với màu kề bên: #A88746 trên nền trắng đạt 3.25:1,
+   #C5A059 trên nền đen đạt 8.55:1 - nên tách riêng cho vùng nền tối. */
+:focus-visible {
+    outline: 2px solid var(--gold-strong);
+    outline-offset: 2px;
+}
+.header :focus-visible,
+.footer :focus-visible,
+.home-hero :focus-visible,
+.home-contest :focus-visible {
+    outline-color: var(--gold);
+}
+
+/* Người dùng bật "giảm chuyển động" ở hệ điều hành thì tắt mọi hiệu ứng
+   trang trí. Phóng to/di chuyển vật thể lớn (ảnh hero, ảnh thẻ công thức)
+   là tác nhân gây chóng mặt tiền đình, nên đây không phải tuỳ chọn. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

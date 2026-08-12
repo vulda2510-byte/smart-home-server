@@ -1,0 +1,212 @@
+<!-- Admin > Contact Requests (Sprint 7, Phần 3) - hộp thư CHỜ HỒI ÂM.
+     Cùng layout, cùng sidebar, cùng thẻ thống kê với Recipe / Tip / Contest /
+     Announcement / Feedback Management. Không thư viện biểu đồ nào được nạp thêm.
+
+     Khác Admin > Feedback ở hai chỗ, và cả hai đều có lý do:
+       - không có thẻ "Average Rating" (Contact không chấm điểm);
+       - có thẻ "Awaiting Reply" - chỉ số vận hành thật sự của một kênh hỗ trợ. -->
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Contact Requests</h1>
+                <p class="page-subtitle">
+                    Every request sent through the Support Center. Replies are delivered as a
+                    website notification, plus email when the member has email notifications
+                    enabled. Guests are always answered by email.
+                </p>
+            </div>
+        </div>
+
+        <!-- Thẻ thống kê. Chỉ con số - dùng lại đúng .stats-row/.stat-card sẵn có. -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <span class="stat-card-value" id="ctAdminTotal">—</span>
+                <span class="stat-card-label">Total Requests</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="ctAdminAwaiting">—</span>
+                <span class="stat-card-label">Awaiting Reply</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="ctAdminWeekly">—</span>
+                <span class="stat-card-label">This Week</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="ctAdminMonthly">—</span>
+                <span class="stat-card-label">This Month</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="ctAdminNew">—</span>
+                <span class="stat-card-label">New</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="ctAdminProgress">—</span>
+                <span class="stat-card-label">In Progress</span>
+            </div>
+        </div>
+
+        <!-- Phân bố trạng thái / chủ đề: hai danh sách con số, không biểu đồ. -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-chart-simple"></i> Distribution</h3>
+            <div class="form-row-2">
+                <div>
+                    <p class="admin-field-label">By status</p>
+                    <ul class="fb-distribution" id="ctAdminStatusDist"><li>—</li></ul>
+                </div>
+                <div>
+                    <p class="admin-field-label">By topic</p>
+                    <ul class="fb-distribution" id="ctAdminCategoryDist"><li>—</li></ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bộ lọc: mọi lựa chọn sinh từ model qua service. -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-filter"></i> Search &amp; Filter</h3>
+
+            <div class="search-input-group admin-search">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="ctAdminSearch" placeholder="Search by ticket, subject, message, name or email…">
+            </div>
+
+            <!-- Tra cứu MÃ PHIẾU chính xác: khác ô tìm kiếm ở trên (tìm gần
+                 đúng, lọc bảng), ô này mở thẳng phiếu đúng mã. Cả hai hộp thư
+                 đều có, đúng yêu cầu "Ticket Lookup" của Phần 4. -->
+            <div class="admin-filter-grid">
+                <label class="admin-field sc-lookup-field">
+                    <span class="admin-field-label">Ticket lookup</span>
+                    <input type="text" id="ctAdminLookup" maxlength="30"
+                           placeholder="CT-20260805-000001" autocomplete="off">
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="ctAdminLookupBtn" class="btn-gold-outline">Open ticket</button>
+                    <span class="field-hint" id="ctAdminLookupHint"></span>
+                </div>
+            </div>
+
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Status</span>
+                    <select id="ctAdminStatus">
+                        <option value="">Any</option>
+                        <% statusOptions.forEach(s => { %>
+                            <option value="<%= s %>"><%= statusLabels[s] %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Topic</span>
+                    <select id="ctAdminCategory">
+                        <option value="">Any</option>
+                        <% categories.forEach(c => { %>
+                            <option value="<%= c.value %>"><%= c.label %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Sender</span>
+                    <select id="ctAdminSender">
+                        <option value="">Any</option>
+                        <option value="guest">Guest</option>
+                        <option value="member">Member</option>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">From</span>
+                    <input type="date" id="ctAdminFrom">
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">To</span>
+                    <input type="date" id="ctAdminTo">
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Sort</span>
+                    <select id="ctAdminSort">
+                        <% sortOptions.forEach(s => { %>
+                            <option value="<%= s %>"><%= s.replace('_', ' ') %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="ctAdminReset" class="btn-gold-outline">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Thao tác hàng loạt. Chỉ bật khi đã chọn ít nhất một dòng. -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-layer-group"></i> Bulk Actions</h3>
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Action</span>
+                    <select id="ctAdminBulkAction">
+                        <option value="archive">Archive</option>
+                        <option value="spam">Mark as Spam</option>
+                        <option value="delete">Soft Delete</option>
+                    </select>
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="ctAdminBulkApply" class="btn-danger-outline" disabled>
+                        Apply to selected
+                    </button>
+                    <span class="field-hint" id="ctAdminSelectedCount">No rows selected</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="flex-between mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-inbox"></i> Contact Inbox</h3>
+                <span class="text-muted text-sm" id="ctAdminShown">—</span>
+            </div>
+
+            <div class="table-responsive-custom">
+                <table class="admin-table" id="ctAdminTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 36px;">
+                                <input type="checkbox" id="ctAdminSelectAll" aria-label="Select all rows">
+                            </th>
+                            <th>Ticket</th>
+                            <th>Date</th>
+                            <th>Sender</th>
+                            <th>Subject</th>
+                            <th>Topic</th>
+                            <th>Status</th>
+                            <th>Reply</th>
+                            <th>Last Updated</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="ctAdminBody">
+                        <tr><td colspan="10" class="text-center text-muted">Loading contact requests…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="admin-pagination" id="ctAdminPagination"></div>
+        </div>
+
+        <!-- Chi tiết một yêu cầu. Ẩn cho tới khi admin bấm View. -->
+        <div class="content-card mt-24" id="ctAdminDetail" hidden>
+            <div class="flex-between mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-file-lines"></i> Request Detail</h3>
+                <button type="button" class="btn-gold-outline" id="ctAdminDetailClose">Close</button>
+            </div>
+            <div id="ctAdminDetailBody"></div>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<!-- Bộ vẽ lịch sử dùng chung - khung chi tiết hiển thị Timeline / Reply History
+     / Notification History giống hệt trang Profile. -->
+<script src="/js/support-timeline.js"></script>
+<script src="/js/admin-contact.js"></script>

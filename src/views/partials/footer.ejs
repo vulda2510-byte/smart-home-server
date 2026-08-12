@@ -1,13 +1,73 @@
 </main> <!-- Đóng thẻ main-content -->
     <!-- Chèn vào ngay trước thẻ đóng </body> của footer.ejs -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Sprint G Phần 1: chân trang dựng lại thành ba cột liên kết + một cột
+         thương hiệu, thay cho một dải chữ mỏng.
+
+         MỌI đường dẫn dưới đây đều đã đối chiếu với route thật trong
+         src/routes/ - không có liên kết bịa. Cụ thể: /, /recipes, /contests,
+         /contests/winners, /membership, /about, /faq, /rules và /support
+         (route này redirect 301 sang /about, xem about.routes.js).
+
+         KHÔNG in email/điện thoại/địa chỉ ở đây: biến `supportEmail` chỉ được
+         controller đẩy xuống một vài trang (About, FAQ, Feedback) chứ không
+         có trên mọi trang, nên in ở partial dùng chung sẽ ra chỗ trống ở phần
+         lớn trang. Mục liên hệ vì thế trỏ về /about - nơi địa chỉ hỗ trợ thật
+         đang được hiển thị. Cũng không có biểu tượng mạng xã hội: danh sách
+         `socialLinks` là dữ liệu của riêng trang About (đọc từ Brand settings)
+         và không có sẵn ở partial này, mà bịa liên kết thì vi phạm đề bài. -->
     <footer class="footer">
         <div class="container">
-            <div class="footer-content">
-                <p class="text-sm">&copy; <%= new Date().getFullYear() %> JamesThew. All rights reserved.</p>
-                <div class="footer-links">
-                    <a href="/contests/rules" class="text-sm text-link">Rules</a>
-                    <a href="/contests/faq" class="text-sm text-link">FAQ</a>
+            <div class="footer-top">
+                <div class="footer-brand">
+                    <p class="footer-brand-name"><%= (locals.siteSettings && locals.siteSettings.general.siteName) || 'JamesThew' %></p>
+                    <p class="footer-brand-text">
+                        A curated culinary platform for exclusive recipes, cooking tips
+                        and community contests — from everyday techniques to fine dining.
+                    </p>
+                </div>
+
+                <div class="footer-col">
+                    <p class="footer-col-title">Explore</p>
+                    <ul class="footer-col-list">
+                        <li><a href="/">Home</a></li>
+                        <li><a href="/recipes">Recipes</a></li>
+                        <li><a href="/contests">Contests</a></li>
+                        <li><a href="/contests/winners">Hall of Fame</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <p class="footer-col-title">Membership</p>
+                    <ul class="footer-col-list">
+                        <li><a href="/membership">Plans &amp; Pricing</a></li>
+                        <li><a href="/profile">My Account</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <p class="footer-col-title">Support</p>
+                    <ul class="footer-col-list">
+                        <li><a href="/about">About Us</a></li>
+                        <li><a href="/support">Contact &amp; Support</a></li>
+                        <li><a href="/faq">FAQ</a></li>
+                        <li><a href="/rules">Rules</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <div class="footer-content">
+                    <p class="text-sm">&copy; <%= new Date().getFullYear() %> <%= (locals.siteSettings && locals.siteSettings.appearance.copyrightText) || 'JamesThew. All rights reserved.' %></p>
+                    <div class="footer-links">
+                        <a href="/about" class="text-sm">About Us</a>
+                        <!-- Sprint 8 Phần 1: Rules nay là module dùng chung cho cả
+                             website, không còn là trang con của Contest. -->
+                        <a href="/rules" class="text-sm">Rules</a>
+                        <!-- Sprint 8 Phần 2: FAQ nay là Help Center của cả website,
+                             không còn là trang con của Contest. -->
+                        <a href="/faq" class="text-sm">FAQ</a>
+                    </div>
                 </div>
             </div>
         </div>

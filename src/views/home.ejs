@@ -1,55 +1,88 @@
 <%- include('partials/header') %>
 
-<!-- Hero Section -->
-<section class="hero-split">
-    <div class="hero-text-col">
-        <h1 class="hero-title">Master the Art<br>of Fine Dining</h1>
-        <p class="hero-subtitle">Join JamesThew to discover exclusive recipes, participate in elite contests, and elevate your culinary skills to a professional level.</p>
-        <div class="gap-buttons mt-30">
-            <a href="/recipes" class="btn btn-primary">Explore Recipes</a>
-            <a href="/membership" class="btn btn-outline">Join Premium</a>
+<!-- Hero Section
+     Sprint G Phần 1 (mục 6.1): đổi từ bố cục chia đôi chữ/ảnh sang MỘT ảnh
+     tràn chiều ngang, chữ nằm đè lên ảnh.
+
+     Ảnh dùng tài nguyên CÓ SẴN trong dự án (/images/recipes/wagyu.jpg) thay
+     cho đường dẫn Unsplash ở ngoài như trước - trang chủ không nên phụ thuộc
+     một máy chủ ảnh bên thứ ba, và ảnh này đã đủ tối ở nửa trái để chữ nổi.
+
+     Lớp phủ tối ~25% nằm ở .home-hero::after trong home.css. Nội dung chữ,
+     hai nút và đường dẫn giữ nguyên như cũ. -->
+<section class="home-hero">
+    <img class="home-hero-media" src="/images/recipes/wagyu.jpg"
+         alt="" aria-hidden="true">
+    <div class="container home-hero-inner">
+        <p class="home-hero-eyebrow">Fine Dining, At Home</p>
+        <h1 class="home-hero-title">Master the Art<br>of Fine Dining</h1>
+        <p class="home-hero-subtitle">Join JamesThew to discover exclusive recipes, participate in elite contests, and elevate your culinary skills to a professional level.</p>
+        <div class="gap-buttons home-hero-actions">
+            <a href="/recipes" class="btn btn-hero-primary">Explore Recipes</a>
+            <a href="/membership" class="btn btn-hero-ghost">Join Premium</a>
         </div>
-    </div>
-    <div class="hero-img-col">
-        <!-- Đặt tạm 1 ảnh tĩnh để test layout, sau này bạn có thể nối API thay đổi ảnh sau -->
-        <img src="https://images.unsplash.com/photo-1544025162-d76694265947?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80" alt="JamesThew Excellence">
     </div>
 </section>
 
 <!-- Website Introduction Section -->
 <section class="intro-section container mt-section text-center">
+    <p class="section-eyebrow">Who We Are</p>
     <h2 class="section-title">The JamesThew Experience</h2>
     <div class="intro-content">
         <p>Welcome to the pinnacle of culinary excellence. At JamesThew, we believe that cooking is not just a daily task—it is an art form. Our exclusive platform brings together world-class chefs, passionate home cooks, and elite gastronomy enthusiasts.</p>
         <p>Whether you are seeking a Michelin-star recipe or looking to challenge yourself in our grand culinary contests, you have arrived at the ultimate destination for luxury dining.</p>
     </div>
-    <div class="divider mt-30"></div>
 </section>
 
 <!-- Phân mục 1: Featured Recipes -->
 <section class="container mt-section">
-    <h2 class="section-title text-center">Featured Masterpieces</h2>
+    <div class="section-head text-center">
+        <p class="section-eyebrow">Hand-picked</p>
+        <h2 class="section-title">Featured Masterpieces</h2>
+    </div>
     <!-- Chỉ để lại ID, xóa class grid-3-col để nội dung JS bên trong được bung 100% -->
-    <div id="featuredRecipesContainer" class="mt-30 w-100">
+    <div id="featuredRecipesContainer" class="w-100">
         <p class="text-muted text-center">Loading featured culinary masterpieces...</p>
     </div>
 </section>
 
 <!-- Phân mục 2: Latest Recipes -->
 <section class="container mt-section">
-    <h2 class="section-title text-center">Latest Recipes</h2>
+    <div class="section-head text-center">
+        <p class="section-eyebrow">Fresh From The Kitchen</p>
+        <h2 class="section-title">Latest Recipes</h2>
+    </div>
     <!-- Tương tự, xóa class grid-3-col ở đây -->
-    <div id="latestRecipesContainer" class="mt-30 w-100">
+    <div id="latestRecipesContainer" class="w-100">
         <p class="text-muted text-center">Loading the newest creations...</p>
     </div>
 </section>
 
-<!-- Call to Action (Contest) -->
-<section class="home-cta mt-section">
-    <div class="container text-center">
-        <h2 class="section-title">The Grand Culinary Contest</h2>
-        <p class="cta-subtitle text-muted">Showcase your skills and win the JamesThew Excellence Award.</p>
-        <a href="/contests" class="btn btn-outline" style="color:var(--primary-color); border-color:var(--primary-color);">Enter Contest</a>
+<!-- Call to Action (Contest)
+     Sprint G Phần 1 (mục 6.4): vẫn là khối mời tham gia cuộc thi như cũ, chỉ
+     thêm phần ảnh băng-rôn để khối này ra dáng một mục quảng bá có chủ đích
+     thay vì một dải chữ trên nền đen. Ảnh lấy từ tài nguyên có sẵn của module
+     Contest (/images/contests/masterchef-2026.png) - đúng chủ đề, đúng tông
+     đen/vàng. Tiêu đề, mô tả và nút bấm về /contests giữ nguyên. -->
+<section class="home-contest mt-section">
+    <div class="container home-contest-inner">
+        <div class="home-contest-media">
+            <img src="/images/contests/masterchef-2026.png"
+                 alt="MasterChef 2026 Championship contest banner" loading="lazy">
+        </div>
+        <div class="home-contest-body">
+            <p class="section-eyebrow home-contest-eyebrow">Now Open</p>
+            <h2 class="section-title home-contest-title">The Grand Culinary Contest</h2>
+            <p class="cta-subtitle">Showcase your skills and win the JamesThew Excellence Award.</p>
+            <p class="home-contest-text">
+                Submit your signature dish, get judged by the community, and take your
+                place in the Hall of Fame alongside past JamesThew champions.
+            </p>
+            <div class="gap-buttons home-contest-actions">
+                <a href="/contests" class="btn btn-hero-primary">Enter Contest</a>
+                <a href="/contests/winners" class="btn btn-hero-ghost">Hall of Fame</a>
+            </div>
+        </div>
     </div>
 </section>
 

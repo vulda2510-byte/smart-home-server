@@ -1,0 +1,113 @@
+<!-- admin.css đã được style.css @import sẵn nên không link lại ở đây. -->
+
+<%- include('../partials/header') %>
+
+<!-- Cùng layout, cùng sidebar với Profile: khu Quản trị không phải trang rời. -->
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <!-- .admin-recipes-viewport chỉ là móc để CSS riêng của trang này chỉnh
+         phần hiển thị, không đổi gì ở .main-viewport dùng chung cho mọi trang
+         quản trị (cùng cách .rules-viewport đã làm ở Sprint G4). -->
+    <main class="main-viewport admin-recipes-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Recipe Management</h1>
+                <p class="page-subtitle">Every recipe on the site, including drafts and members-only content.</p>
+            </div>
+            <a href="/recipes/new" class="btn-gold-solid">+ New Recipe</a>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-card">
+                <span class="stat-card-value" id="statTotal">—</span>
+                <span class="stat-card-label">Matching recipes</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="statShown">—</span>
+                <span class="stat-card-label">Shown on this page</span>
+            </div>
+        </div>
+
+        <!-- Bộ lọc: mọi lựa chọn sinh từ DB (categories, membership_plans, model) -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-filter"></i> Search &amp; Filter</h3>
+
+            <div class="search-input-group admin-search">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="adminSearchInput"
+                       placeholder="Search title, description, ingredient, tag or author...">
+            </div>
+
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Status</span>
+                    <select id="adminStatusFilter">
+                        <option value="">Any status</option>
+                        <% statusOptions.forEach(st => { %>
+                            <option value="<%= st %>"><%= st %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Access level</span>
+                    <select id="adminTierFilter">
+                        <option value="">Any level</option>
+                        <option value="none">Free — anyone</option>
+                        <% (tierOptions || []).filter(t => t.price > 0).forEach(tier => { %>
+                            <option value="<%= tier.id %>"><%= tier.name %> only</option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Category</span>
+                    <select id="adminCategoryFilter">
+                        <option value="">Any category</option>
+                        <% (categories || []).forEach(cat => { %>
+                            <option value="<%= cat.slug %>"><%= cat.name %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Difficulty</span>
+                    <select id="adminDifficultyFilter">
+                        <option value="">Any difficulty</option>
+                        <% difficultyOptions.forEach(level => { %>
+                            <option value="<%= level %>"><%= level %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Sort</span>
+                    <select id="adminSortFilter">
+                        <option value="newest">Newest first</option>
+                        <option value="oldest">Oldest first</option>
+                        <option value="popular">Most popular</option>
+                    </select>
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="adminResetFilters" class="btn-gold-outline">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div id="adminRecipesList">
+                <div class="empty-state">
+                    <i class="fa-regular fa-hourglass empty-state-icon"></i>
+                    <p class="empty-state-title">Loading recipes…</p>
+                </div>
+            </div>
+            <div id="adminPagination" class="admin-pagination"></div>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<!-- Danh sách gói cho ô chọn cấp truy cập trên từng dòng (đọc từ membership_plans) -->
+<script id="tierOptionsData" type="application/json"><%- JSON.stringify(tierOptions || []) %></script>
+<!-- Danh sách trạng thái xuất bản cho ô chọn Draft/Published trên từng dòng.
+     Cùng cách truyền dữ liệu với trang Tip Management. -->
+<script id="recipeStatusOptionsData" type="application/json"><%- JSON.stringify(statusOptions || []) %></script>
+<script src="/js/admin-recipes.js"></script>

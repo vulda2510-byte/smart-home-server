@@ -1,0 +1,164 @@
+<%- include('../partials/header') %>
+
+<!-- Support Center > Contact (Sprint 7, Phần 3).
+     Chủ đề, cửa sổ rút lại và email hỗ trợ đều do service đưa xuống - không ghi
+     cứng trong markup. Khách và thành viên dùng CHUNG biểu mẫu này; chỉ khối
+     thông tin liên hệ đổi.
+
+     LỚP CSS: `feedback-page` là vỏ CHUNG của mọi biểu mẫu Support Center (hero,
+     form, fieldset, captcha, màn xác nhận) chứ không riêng gì Feedback - dùng
+     lại nguyên vẹn ở đây thay vì chép một bản thứ hai. `contact-page` chỉ là
+     điểm bám cho những khác biệt riêng của trang này (xem public/css/contact.css). -->
+<div class="feedback-page contact-page">
+    <section class="feedback-hero">
+        <div class="container">
+            <p class="feedback-eyebrow">Support Center</p>
+            <h1 class="feedback-title">Contact Support</h1>
+            <p class="feedback-lead">
+                Send us a question about partnerships, billing, or anything that needs
+                direct assistance from our support team. Every request receives a ticket
+                number and a reply
+                <% if (signedIn) { %>on the website and by email if you have email notifications enabled<% } else { %>by email<% } %>.
+            </p>
+            <p class="feedback-lead">
+                Want to rate your experience or report a bug instead?
+                Use <a href="/support/feedback">Send Feedback</a>.
+            </p>
+        </div>
+    </section>
+
+    <div class="container feedback-container">
+        <div class="content-card">
+            <form id="contactForm" class="feedback-form" autocomplete="off" novalidate>
+
+                <!-- 1. Chủ đề - thứ admin đọc đầu tiên trong hộp thư -->
+                <div class="form-group">
+                    <label class="feedback-label" for="ctSubject">Subject <span class="req">*</span></label>
+                    <input type="text" id="ctSubject" name="subject" minlength="3" maxlength="255"
+                           placeholder="Summarize your request in one line" required>
+                    <p class="field-hint">Between 3 and 255 characters.</p>
+                </div>
+
+                <!-- 2. Chủ đề phân loại -->
+                <div class="form-group">
+                    <label class="feedback-label" for="ctCategory">Topic <span class="req">*</span></label>
+                    <select id="ctCategory" name="category" required>
+                        <% categories.forEach(cat => { %>
+                            <option value="<%= cat.value %>"><%= cat.label %></option>
+                        <% }) %>
+                    </select>
+                </div>
+
+                <!-- 3. Nội dung -->
+                <div class="form-group">
+                    <label class="feedback-label" for="ctMessage">Message <span class="req">*</span></label>
+                    <textarea id="ctMessage" name="message" rows="7" minlength="10" maxlength="20000"
+                              placeholder="Tell us what you need. Include any order, ticket, or account details that help us respond accurately." required></textarea>
+                    <p class="field-hint">At least 10 characters.</p>
+                </div>
+
+                <!-- 4. Thông tin liên hệ -->
+                <fieldset class="feedback-fieldset">
+                    <legend>Contact Information</legend>
+
+                    <% if (signedIn) { %>
+                        <!-- Thành viên KHÔNG bị hỏi lại. Khối này chỉ để hiển thị;
+                             server lấy danh tính từ phiên đăng nhập chứ không tin
+                             vào bất cứ giá trị nào gửi lên. -->
+                        <p class="feedback-account">
+                            Sending as <strong><%= contact.name %></strong>
+                            (<%= contact.email %>).
+                        </p>
+                        <p class="field-hint">
+                            We use your account details, so there is nothing to fill in here.
+                        </p>
+                    <% } else { %>
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label class="feedback-label" for="ctName">Name <span class="req">*</span></label>
+                                <input type="text" id="ctName" name="guestName" maxlength="150" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="feedback-label" for="ctEmail">Email <span class="req">*</span></label>
+                                <input type="email" id="ctEmail" name="guestEmail" maxlength="255" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="feedback-label" for="ctPhone">Phone <span class="optional">(optional)</span></label>
+                            <input type="tel" id="ctPhone" name="guestPhone" maxlength="50">
+                        </div>
+                        <p class="field-hint">
+                            We reply to this email address, so please double-check it.
+                        </p>
+
+                        <!-- Chống spam. Thử thách do server sinh và tự ký, nạp bằng
+                             JS - xem public/js/contact.js. -->
+                        <div class="form-group" id="ctCaptchaGroup">
+                            <label class="feedback-label" for="ctCaptchaAnswer">
+                                Anti-spam check <span class="req">*</span>
+                            </label>
+                            <div class="captcha-row">
+                                <span class="captcha-question" id="ctCaptchaQuestion">Loading…</span>
+                                <input type="text" id="ctCaptchaAnswer" name="captchaAnswer"
+                                       inputmode="numeric" maxlength="20" required>
+                                <button type="button" class="btn-gold-outline" id="ctCaptchaRefresh">New question</button>
+                            </div>
+                            <input type="hidden" id="ctCaptchaToken" name="captchaToken">
+                        </div>
+
+                        <!-- Bẫy mật: người thật không nhìn thấy trường này nên không
+                             bao giờ điền. Ẩn bằng CSS, không dùng type="hidden" (bot
+                             điền được cả hai như nhau, nhưng trường nhìn-thấy-được
+                             mới lừa được bot điền tự động). -->
+                        <div class="hp-field" aria-hidden="true">
+                            <label for="ctWebsite">Leave this field empty</label>
+                            <input type="text" id="ctWebsite" name="website" tabindex="-1" autocomplete="off">
+                        </div>
+                    <% } %>
+                </fieldset>
+
+                <!-- Ngữ cảnh trang gửi: giúp lần lỗi. Người dùng không nhập. -->
+                <input type="hidden" id="ctSourceType" name="sourceType">
+                <input type="hidden" id="ctSourceId" name="sourceId">
+                <input type="hidden" id="ctPageUrl" name="pageUrl">
+
+                <p class="feedback-note">
+                    Contact requests cannot be edited after they are sent.
+                    <% if (signedIn) { %>
+                        You can withdraw a request from
+                        <a href="/profile/contact">Profile &rsaquo; Contact Requests</a>
+                        within <%= withdrawWindowHours %> hours.
+                    <% } else { %>
+                        Sign in before sending if you want to track its status and withdraw it
+                        within <%= withdrawWindowHours %> hours.
+                    <% } %>
+                </p>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-gold-solid" id="ctSubmit">Send Request</button>
+                </div>
+
+                <p class="form-feedback" id="ctResult" role="status" aria-live="polite"></p>
+            </form>
+        </div>
+
+        <!-- Màn xác nhận, thay chỗ biểu mẫu sau khi gửi thành công. -->
+        <div class="content-card feedback-success" id="ctSuccess" hidden>
+            <h2 class="feedback-success-title">Thank you for contacting us.</h2>
+            <p class="feedback-success-text">
+                Your ticket number is <strong id="ctTicket"></strong>. Please keep it for
+                future correspondence — we have also sent a confirmation to your email.
+            </p>
+            <div class="form-actions">
+                <% if (signedIn) { %>
+                    <a href="/profile/contact" class="btn-gold-solid">View my requests</a>
+                <% } %>
+                <a href="/about" class="btn-gold-outline">Back to About Us</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/contact.js"></script>

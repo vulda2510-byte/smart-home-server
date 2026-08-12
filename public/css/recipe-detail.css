@@ -20,36 +20,72 @@
     color: var(--border-color);
 }
 
-/* Hero Section */
+/* Hero Section
+   minmax(0, 1fr) thay cho 1fr: ô lưới mặc định là min-width: auto nên nó
+   KHÔNG co xuống dưới bề rộng nội tại của nội dung bên trong. Đây chính là
+   nguyên nhân trang chi tiết công thức rộng 727px ở khổ 390px (đo trên trình
+   duyệt thật) - cột chữ bên phải không chịu co lại. */
 .recipe-hero {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 60px;
     align-items: center;
 }
 
 .premium-image-box {
-    height: 500px;
-    border-radius: 8px;
+    /* Ô ảnh VUÔNG: rộng bao nhiêu thì cao bấy nhiêu. Tỷ lệ dọc 4:5 trước đó
+       làm cột ảnh cao hơn hẳn cột chữ, để lại một mảng trắng lớn bên phải
+       khi phần mô tả của công thức ngắn. Vuông là tỷ lệ cân nhất với bố cục
+       hai cột này. Dùng aspect-ratio thay cho chiều cao 500px cứng để ô luôn
+       vuông ở mọi bề ngang mà không phải khai báo lại theo breakpoint. */
+    height: auto;
+    aspect-ratio: 1 / 1;
+    border-radius: 0; /* bỏ bo góc 8px - chất biên tập, không phải thẻ app */
     background-color: var(--bg-alt);
-    box-shadow: 0 15px 35px rgba(0,0,0,0.05);
+    box-shadow: none;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
 }
 
+/* Ảnh phải phủ kín ô vuông. recipe-detail.js chèn <img> vào trong ô này,
+   và nếu không ép width/height thì ảnh giữ tỷ lệ gốc rồi để lộ nền xám ở
+   hai mép trên/dưới của ô. */
+.premium-image-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
 .premium-title {
-    font-size: 3.5rem;
-    font-weight: bold;
-    line-height: 1.1;
-    margin: 20px 0;
+    font-family: var(--font-display);
+    /* Co giãn theo bề ngang: 3.5rem cố định là thứ tràn ra ngoài ở 390px. */
+    font-size: clamp(2.1rem, 4.4vw, 3.4rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: 0.2px;
+    margin: var(--space-4) 0 var(--space-5);
     color: var(--black);
 }
 
+/* Cột chữ bên phải ảnh. Phần mô tả của công thức thường ngắn (một hai câu),
+   nên cột này dễ trông trống trải cạnh ô ảnh vuông. Không bịa thêm nội dung:
+   chỉ cho phần chữ sẵn có thở rộng hơn - cỡ chữ lớn hơn, giãn dòng thoáng
+   hơn, và bỏ trần 56ch để chữ dùng hết bề ngang cột. */
 .recipe-description {
-    font-size: 1.15rem;
-    line-height: 1.8;
+    font-size: 1.18rem;
+    line-height: 1.9;
+    color: #3A3A3A;
+    max-width: none;
+}
+
+/* Đường kẻ vàng ngắn ngăn giữa phần mô tả và hàng nút, để cột chữ có nhịp
+   thay vì một khối chữ rồi hẫng xuống nút. */
+.recipe-hero-info .action-buttons {
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--border-color);
+    margin-top: var(--space-6);
 }
 
 .meta-dot {
@@ -71,10 +107,13 @@
     letter-spacing: 0.5px;
 }
 
-/* Stats Bar */
+/* Stats Bar
+   auto-fit + minmax: sáu ô tự xuống hàng khi không đủ chỗ, thay vì ép sáu
+   cột ở mọi bề ngang (ở 390px mỗi ô chỉ còn 65px, chữ "PREP TIME" vỡ dòng
+   thành ba dòng). Không cần khai báo lại số cột ở từng breakpoint. */
 .recipe-stats-bar {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     background: var(--white);
     padding: 30px 0;
     border-top: 1px solid var(--border-color);
@@ -101,20 +140,55 @@
     letter-spacing: 1px;
 }
 
-/* Content Grid */
+/* Content Grid
+   Sprint G Phần 1: đổi sang 2:3 - danh sách nguyên liệu là những dòng ngắn,
+   còn các bước nấu là đoạn văn dài nên cần nhiều bề ngang hơn. Chia đôi đều
+   khiến cột nguyên liệu thừa chỗ còn cột hướng dẫn thì chật.
+   minmax(0, ...) để hai cột co được trên máy nhỏ. */
 .recipe-content-grid {
     display: grid;
-    /* Chia đều 2 cột 1:1, kết hợp align-items: start để 2 cột không bị cố kéo dãn bằng nhau nếu nội dung ít */
-    grid-template-columns: 1fr 1fr; 
-    gap: 40px;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--space-7);
     align-items: start;
 }
 
 .premium-box {
     background-color: var(--bg-alt);
-    padding: 40px 50px;
-    border-radius: 12px;
+    padding: var(--space-7) var(--space-7);
+    border-radius: 0;
     height: 100%; /* Giữ chiều cao linh hoạt */
+}
+
+/* Tiêu đề hai cột: căn trái thay vì căn giữa - đọc như một bài viết, và mắt
+   không phải nhảy về giữa cột mỗi lần chuyển mục. Bộ chọn hai lớp để thắng
+   .section-title toàn cục (xem ghi chú ở recipes.css). */
+.recipe-detail-page .section-title {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-color);
+    text-align: left;
+    margin-bottom: var(--space-5);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--border-color);
+}
+
+/* Mục "Related Masterpieces" vẫn căn giữa như cũ. */
+.recipe-detail-page .related-recipes .section-title {
+    text-align: center;
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.recipe-detail-page .related-recipes .section-title::after {
+    content: '';
+    display: block;
+    width: 52px;
+    height: 2px;
+    background: var(--gold);
+    margin: var(--space-4) auto 0;
 }
 
 /* Tinh chỉnh UI Checkbox do JS sinh ra */
@@ -171,14 +245,100 @@
 }
 
 .chef-name {
-    font-size: 2rem;
+    font-family: var(--font-display);
+    font-size: 1.9rem;
     color: var(--black);
     margin-top: 5px;
 }
 
-/* Thừa kế lưới Card từ trang Recipes */
-.recipes-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 35px;
+/* =========================================================
+   SPRINT G PHẦN 1 - CÁC PHẦN CÒN LẠI + RESPONSIVE
+
+   Trước sprint này trang chi tiết công thức KHÔNG có một điểm ngắt nào:
+   .recipe-hero khoá cứng hai cột, .recipe-stats-bar khoá sáu cột,
+   .recipe-content-grid khoá hai cột. Đo trên trình duyệt thật ở khổ 390px:
+   trang rộng 727px, tức tràn ngang gần gấp đôi màn hình.
+   ========================================================= */
+
+/* Vụn thông tin trên đầu bài (danh mục • thời gian • độ khó) phải xuống dòng
+   được, nếu không chính nó là thứ giữ cho cột phải không co lại. */
+.recipe-hero-info .recipe-meta {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
 }
+
+.recipe-hero-info .category-label {
+    letter-spacing: 2px;
+    font-size: 0.72rem;
+    color: var(--gold-strong);
+}
+
+/* Huy hiệu tròn bo 20px là chi tiết duy nhất bo tròn trên trang - bỏ đi cho
+   đồng bộ với các nhãn vuông còn lại. */
+.premium-badge {
+    border-radius: 0;
+    background-color: var(--text-color);
+    color: var(--white);
+}
+
+/* Nút Save/Share: viền mảnh, chữ đen, hover chuyển vàng. */
+.recipe-detail-page .btn-premium-action {
+    border-width: 1px;
+    border-style: solid;
+    border-radius: 0;
+    border-color: var(--border-color);
+    color: var(--text-color);
+    background-color: var(--white);
+}
+
+.recipe-detail-page .btn-premium-action:hover {
+    border-color: var(--gold-strong);
+    color: var(--gold-strong);
+    background-color: var(--white);
+    transform: translateY(-2px);
+}
+
+@media (max-width: 1024px) {
+    /* Ảnh và phần chữ xếp chồng: ép cạnh nhau ở khổ này thì ảnh dọc 4:5 quá
+       hẹp còn tiêu đề bị vỡ dòng liên tục. */
+    .recipe-hero { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+    .premium-image-box { aspect-ratio: 16 / 9; }
+
+    .recipe-content-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+    .premium-box { padding: var(--space-6); }
+
+    .premium-chef-box { padding: var(--space-7) var(--space-6); }
+}
+
+@media (max-width: 768px) {
+    .recipe-detail-page { padding-bottom: 48px; }
+
+    .premium-image-box { aspect-ratio: 4 / 3; }
+    .recipe-description { font-size: 1rem; }
+
+    .recipe-stats-bar { padding: var(--space-5) 0; row-gap: var(--space-5); }
+
+    /* Ở khổ này các ô thông số đã xuống thành hai hàng, nên đường kẻ dọc bên
+       phải ô cuối mỗi hàng trở thành một vạch lơ lửng - bỏ hết. */
+    .stat-box { border-right: none; }
+
+    .premium-box { padding: var(--space-5); }
+    .recipe-detail-page .section-title { font-size: 1.25rem; letter-spacing: 1.5px; }
+
+    .premium-chef-box { padding: var(--space-6) var(--space-5); }
+    .premium-avatar { width: 84px; height: 84px; font-size: 2rem; }
+    .chef-name { font-size: 1.5rem; }
+
+    /* Breadcrumb dài dễ đẩy ngang trang trên điện thoại. */
+    .premium-breadcrumb { flex-wrap: wrap; font-size: 0.85rem; }
+    .premium-breadcrumb span { margin: 0 6px; }
+}
+
+/* Thừa kế lưới Card từ trang Recipes.
+   Sprint G Phần 1: BỎ phần khai báo lại `.recipes-grid` ở đây. Đó là một bản
+   sao y hệt quy tắc đã có trong recipes.css, nhưng vì style.css nạp
+   recipe-detail.css (dòng 11) SAU recipes.css (dòng 9) nên bản sao này ghi đè
+   lên các breakpoint mới thêm cho .recipes-grid - hậu quả là lưới "Related
+   Masterpieces" vẫn giữ ba cột trên điện thoại và làm tràn ngang trang.
+   Xoá bản sao đi là lưới tự thừa kế đúng định nghĩa gốc, đúng như dòng chú
+   thích này vẫn nói từ đầu. */

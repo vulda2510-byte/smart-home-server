@@ -1,0 +1,630 @@
+Epic 1
+Content Lifecycle Platform
+
+Objective
+
+Build one unified lifecycle platform shared by every content module.
+
+No module should implement its own delete/archive/trash workflow anymore.
+
+Core Principles
+Single Lifecycle Engine
+
+All modules must share one lifecycle engine.
+
+No duplicated lifecycle logic.
+
+Event-Driven Lifecycle
+
+Every lifecycle transition generates standardized lifecycle events.
+
+Future platforms:
+
+Audit
+Notification
+Automation
+Monitoring
+
+consume these events instead of module-specific logic.
+
+Control Center First
+
+Every lifecycle behavior must come from Control Center.
+
+No hardcoded values.
+
+Examples:
+
+Retention
+Restore Window
+Delete Approval
+Reminder
+Auto Purge
+Automation
+Sprint A
+Lifecycle Foundation
+
+Architecture only.
+
+No implementation.
+
+Objectives
+
+Design the complete lifecycle platform.
+
+Audit every existing module.
+
+Design the shared architecture.
+
+Deliverables
+
+Lifecycle Architecture
+
+Lifecycle Entity Matrix
+
+Current Status Matrix
+
+Target Status Matrix
+
+Shared Lifecycle Events
+
+Delete Strategy
+
+Future Control Center Settings
+
+Migration Strategy
+
+Implementation Order
+
+Risk Assessment
+
+Compatibility Report
+
+Audit
+
+Modules
+
+Recipes
+Tips
+Contests
+Contest Entries
+Announcements
+FAQ
+Rules
+Membership Plans
+Hall of Fame
+Feedback
+Contact
+
+Audit
+
+Status
+Publish Flow
+Archive
+Restore
+Delete
+History
+Notification
+Automation
+Soft Delete
+Hard Delete
+Retention
+Sprint B
+User Delete Workflow
+
+User side only.
+
+Workflow
+
+Delete
+
+↓
+
+Delete Request
+
+↓
+
+Countdown
+
+↓
+
+Undo
+
+↓
+
+Delete Queue
+Modules
+Recipes
+Tips
+Contests
+Contest Entries
+FAQ Questions (optional)
+Feedback Withdraw
+Contact Withdraw
+Features
+
+Delete Validation
+
+Delete Reason
+
+Delete History
+
+Undo Window
+
+Countdown
+
+Eligibility Check
+
+Ownership Verification
+
+Sprint C
+Lifecycle Admin Center
+
+Central dashboard.
+
+Dashboard
+
+Pending Review
+
+Delete Queue
+
+Archived
+
+Trash
+
+Rejected
+
+Scheduled Delete
+
+Recently Deleted
+
+Lifecycle Statistics
+
+Module Summary
+
+Actions
+
+Approve
+
+Reject
+
+Archive
+
+Restore
+
+Move To Trash
+
+Delete Permanently
+
+Bulk Actions
+
+Filters
+
+Module
+
+Status
+
+Creator
+
+Reviewer
+
+Delete Reason
+
+Date
+
+Lifecycle Event
+
+Sprint D
+Lifecycle Automation Engine
+Automation Jobs
+
+Hourly
+
+Daily
+
+Weekly
+
+Manual Run
+
+Supported Jobs
+
+Delete Queue
+
+↓
+
+Permanent Delete
+
+Archive
+
+↓
+
+Retention
+
+Pending Review
+
+↓
+
+Reminder
+
+Trash
+
+↓
+
+Auto Purge
+
+Announcement
+
+↓
+
+Expiration
+
+Contest
+
+↓
+
+Expiration
+
+Recipe
+
+↓
+
+Inactive Cleanup
+
+Support
+
+↓
+
+Retention
+
+Sprint E
+Lifecycle Notification Integration
+
+Every lifecycle event produces standardized notifications.
+
+Channels
+
+Website
+
+Email
+
+Timeline
+
+Future Push
+
+Events
+
+Delete Requested
+
+Delete Approved
+
+Delete Rejected
+
+Archived
+
+Restored
+
+Moved To Trash
+
+Permanent Delete
+
+Retention Warning
+
+Expiration
+
+Automation Result
+
+Sprint F
+Global Trash Center
+
+One trash.
+
+Not module-specific.
+
+User
+
+My Trash
+
+Admin
+
+Global Trash
+
+Functions
+
+Restore
+
+Delete Forever
+
+Bulk Restore
+
+Bulk Delete
+
+Search
+
+Filters
+
+Countdown
+
+Retention
+
+Sprint G
+UX Integration
+
+Integrate lifecycle UI everywhere.
+
+Modules
+
+Recipes
+
+Tips
+
+Contest
+
+Announcements
+
+FAQ
+
+Rules
+
+Membership
+
+Support Center
+
+Profile
+
+Admin
+
+UI
+
+Badges
+
+Status
+
+Timeline
+
+Countdown
+
+Confirmation Dialogs
+
+Empty States
+
+Lifecycle Indicators
+
+Sprint H
+Module Business Rules
+
+Module-specific lifecycle.
+
+Contest
+
+Running
+
+Locked
+
+Winner Selected
+
+Entries
+
+Cancellation
+
+Recipes
+
+Featured
+
+Premium
+
+Published
+
+Announcements
+
+Published
+
+Expired
+
+Scheduled
+
+FAQ
+
+Auto Draft
+
+Duplicate Question
+
+Hall of Fame
+
+Locked
+
+Hidden
+
+Membership Plans
+
+Active Subscribers
+
+Publish Restrictions
+
+Support
+
+Closed Tickets
+
+Withdraw Rules
+
+Sprint I
+Control Center Integration
+
+Everything configurable.
+
+No hardcoded lifecycle behavior.
+
+Settings
+
+Retention Days
+
+Trash Retention
+
+Restore Window
+
+Delete Approval
+
+Archive Before Delete
+
+Auto Purge
+
+Reminder Days
+
+Automation Enabled
+
+Notification Enabled
+
+Module Overrides
+
+Delete Thresholds
+
+Sprint J
+Final Regression
+
+No new features.
+
+Only verification.
+
+Regression
+
+Functional
+
+Database
+
+Lifecycle
+
+Notification
+
+Automation
+
+History
+
+Performance
+
+Security
+
+Production Readiness
+
+Shared Lifecycle Status
+
+Target platform lifecycle
+
+Draft
+
+↓
+
+Pending Review
+
+↓
+
+Approved
+
+↓
+
+Published / Active
+
+↓
+
+Hidden
+
+↓
+
+Archived
+
+↓
+
+Delete Requested
+
+↓
+
+Delete Approved
+
+↓
+
+Trash
+
+↓
+
+Purged
+
+Each module implements only the states it needs.
+
+Shared Lifecycle Events
+
+Standard events
+
+Created
+
+Updated
+
+Submitted
+
+Approved
+
+Rejected
+
+Published
+
+Hidden
+
+Archived
+
+Restored
+
+Delete Requested
+
+Delete Approved
+
+Delete Rejected
+
+Moved To Trash
+
+Purged
+
+Retention Warning
+
+Automation Executed
+
+Future platforms consume these events.
+
+Shared Metadata
+
+Lifecycle metadata
+
+delete_reason
+
+delete_requested_at
+
+delete_execute_at
+
+delete_requested_by
+
+delete_reviewed_by
+
+delete_review_note
+
+deleted_permanently
+
+restored_at
+
+restored_by
+
+lifecycle_updated_at
+Epic 1 Result
+
+After Epic 1, every content module will share the same lifecycle platform.
+
+This platform becomes the foundation reused by:
+
+Epic 2 — Audit Platform
+Epic 3 — Notification Platform
+Epic 4 — Automation Platform
+Epic 5 — Moderation Platform
+Epic 6 — System Monitoring
+without requiring another architectural redesign.
+
+*Last - Final Regression
+
+Mình bổ sung thêm 3 nguyên tắc kiến trúc
+- Single Lifecycle Engine: Tất cả module phải dùng chung một Lifecycle Engine; không module nào tự triển khai quy trình Delete/Archive/Restore riêng.
+- Event-Driven Lifecycle: Mọi thay đổi vòng đời (Publish, Archive, Delete Request, Restore, Purge...) đều phát sinh Lifecycle Events để Audit, Notification và Automation tái sử dụng.
+- Control Center First: Mọi tham số vận hành (Retention, Auto Purge, Reminder, Approval...) đều lấy từ Control Center, tuyệt đối không hardcode trong business logic.

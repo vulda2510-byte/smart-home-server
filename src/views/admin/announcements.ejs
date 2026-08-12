@@ -1,0 +1,157 @@
+<!-- admin.css đã được style.css @import sẵn nên không link lại ở đây. -->
+
+<%- include('../partials/header') %>
+
+<!-- Cùng layout, cùng sidebar, cùng class với Recipe / Tip / Contest Management. -->
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Announcements</h1>
+                <p class="page-subtitle">
+                    Review member submissions, publish site announcements and choose the
+                    delivery channel. System email is sent from <%= supportEmail %>.
+                    Published announcements are removed automatically after <%= retentionDays %> days.
+                </p>
+            </div>
+        </div>
+
+        <!-- Thẻ tóm tắt. Không biểu đồ - chỉ con số, giống Contest Management. -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <span class="stat-card-value" id="anAdminTotal">—</span>
+                <span class="stat-card-label">Total</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="anAdminPending">—</span>
+                <span class="stat-card-label">Pending Review</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="anAdminApproved">—</span>
+                <span class="stat-card-label">Approved</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="anAdminPublished">—</span>
+                <span class="stat-card-label">Published</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="anAdminRejected">—</span>
+                <span class="stat-card-label">Rejected</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="anAdminArchived">—</span>
+                <span class="stat-card-label">Archived</span>
+            </div>
+        </div>
+
+        <!-- Gửi thông báo toàn site. Chỉ admin được chọn kênh có Email. -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-bullhorn"></i> Send an Announcement</h3>
+            <form id="anAdminCreateForm" class="settings-form" autocomplete="off">
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="anAdminType">Type</label>
+                        <select id="anAdminType" required>
+                            <% typeOptions.forEach(t => { %>
+                                <option value="<%= t %>"><%= t %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="anAdminChannel">Delivery</label>
+                        <select id="anAdminChannel">
+                            <% channelOptions.forEach(c => { %>
+                                <option value="<%= c %>"><%= c.replace('_', ' + ') %></option>
+                            <% }) %>
+                        </select>
+                        <p class="field-hint">
+                            Members who turned off email announcements receive the website copy only.
+                        </p>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="anAdminTitle">Title</label>
+                    <input type="text" id="anAdminTitle" maxlength="255" required>
+                </div>
+                <div class="form-group">
+                    <label for="anAdminContent">Content</label>
+                    <textarea id="anAdminContent" rows="4" maxlength="20000" required></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-gold-solid">Publish now</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Bộ lọc: mọi lựa chọn sinh từ model (status / type / channel). -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-filter"></i> Search &amp; Filter</h3>
+
+            <div class="search-input-group admin-search">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="anAdminSearch" placeholder="Search by title or content…">
+            </div>
+
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Status</span>
+                    <select id="anAdminStatusFilter">
+                        <option value="">Any</option>
+                        <% statusOptions.forEach(s => { %>
+                            <option value="<%= s %>"><%= s %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Type</span>
+                    <select id="anAdminTypeFilter">
+                        <option value="">Any</option>
+                        <% typeOptions.forEach(t => { %>
+                            <option value="<%= t %>"><%= t %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Delivery</span>
+                    <select id="anAdminChannelFilter">
+                        <option value="">Any</option>
+                        <% channelOptions.forEach(c => { %>
+                            <option value="<%= c %>"><%= c.replace('_', ' + ') %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Source</span>
+                    <select id="anAdminSourceFilter">
+                        <option value="">Any</option>
+                        <option value="manual">Written by a member</option>
+                        <option value="automatic">Generated by the system</option>
+                    </select>
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="anAdminResetFilters" class="btn-gold-outline">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="flex-between mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-inbox"></i> All Announcements</h3>
+                <span class="text-muted text-sm" id="anAdminShown">—</span>
+            </div>
+
+            <div id="anAdminList" class="announcement-page-list">
+                <div class="empty-state">
+                    <i class="fa-regular fa-hourglass empty-state-icon"></i>
+                    <p class="empty-state-title">Loading announcements…</p>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/admin-announcements.js"></script>

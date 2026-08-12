@@ -1,0 +1,82 @@
+/* public/css/contact.css
+ * Support Center > Contact (Sprint 7, Phần 3).
+ *
+ * File này CỐ Ý rất ngắn. Vỏ chung của mọi biểu mẫu Support Center (hero, form,
+ * fieldset, captcha, bẫy mật, màn xác nhận, thẻ .fb-card, huy hiệu .fb-status)
+ * đã nằm ở feedback.css và được trang Contact dùng lại nguyên vẹn - chép một bản
+ * thứ hai chỉ để đổi tiền tố lớp sẽ tạo ra hai nguồn sự thật cho cùng một giao
+ * diện.
+ *
+ * Ở đây chỉ có những gì Contact CÓ mà Feedback KHÔNG: chủ đề (subject) và cột
+ * trạng thái trả lời.
+ */
+
+/* ---------------------------------------------------------------
+ * 1. Chủ đề
+ * --------------------------------------------------------------- */
+
+/* Thẻ ở Profile: chủ đề đứng thay chỗ dãy sao của Feedback, nên nó phải là thứ
+   đọc được đầu tiên trong thẻ. */
+.ct-card-subject {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--text-color);
+}
+
+.ct-detail-subject {
+    margin: 16px 0 8px;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+/* Bảng quản trị: chủ đề là cột dài nhất. Cắt bằng ellipsis thay vì cho nó đẩy
+   những cột còn lại (Status / Reply) ra ngoài vùng nhìn thấy - nội dung đầy đủ
+   vẫn còn ở thuộc tính title và ở khung chi tiết. */
+.ct-subject-cell {
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------
+ * 2. Trạng thái trả lời
+ * --------------------------------------------------------------- */
+
+/* "Awaiting" là thứ admin cần thấy ngay giữa một bảng dài, nên nó được tô đậm
+   hơn "Replied" - đây là cột dùng để QUÉT, không phải để đọc từng dòng. */
+.ct-reply-yes,
+.ct-reply-no {
+    display: inline-block;
+    padding: 2px 10px;
+    border: 1px solid;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ct-reply-yes {
+    border-color: #2557a7;
+    color: #2557a7;
+}
+
+.ct-reply-no {
+    border-color: var(--primary-color);
+    color: var(--primary-hover);
+    background: rgba(196, 154, 76, 0.08);
+}
+
+/* ---------------------------------------------------------------
+ * 3. Màn hình hẹp
+ * --------------------------------------------------------------- */
+@media (max-width: 768px) {
+    /* Bảng đã cuộn ngang trong .table-responsive-custom, nên ở đây chỉ cần nới
+       trần chiều rộng để chủ đề không bị cắt quá sớm. */
+    .ct-subject-cell {
+        max-width: 160px;
+    }
+}

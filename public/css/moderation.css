@@ -1,0 +1,979 @@
+/* public/css/moderation.css
+   Admin > Moderation Dashboard (Epic 1, Sprint C Phần 3).
+
+   Vỏ trang dùng lại NGUYÊN VẸN của khu quản trị: .dashboard-wrapper,
+   .member-sidebar, .main-viewport, .content-card, .card-title, .stats-row,
+   .stat-card, .empty-state, .btn-gold-*, .field-hint. Tệp này CHỈ thêm phần
+   riêng của trang: thanh phân bố, thẻ ModerationItem, bảng sức khoẻ module và
+   khung xương lúc tải.
+
+   Không biến màu mới nào được đặt ra ngoài ba màu trạng thái ở dưới - mọi thứ
+   còn lại đọc từ base.css. */
+
+/* ==================================================================
+   1. KHUNG TRANG
+   ================================================================== */
+
+/* Cột nội dung là một flex item của .dashboard-wrapper, và flex item mặc định
+   có min-width: auto - nghĩa là nó KHÔNG co xuống dưới bề rộng nội tại của thứ
+   rộng nhất bên trong. Bảng Module Health có min-width 720px, nên nếu không mở
+   khoá ở đây thì trên điện thoại chính cột nội dung sẽ nong cả trang ra 800px
+   và toàn bộ layout tràn ngang - thay vì chỉ mình cái bảng cuộn ngang.
+
+   Chỉ áp cho trang này (.mod-viewport), không đụng .main-viewport dùng chung. */
+.mod-viewport {
+    min-width: 0;
+}
+
+/* Cùng lý do, một tầng nữa: ô lưới và thẻ cũng phải được phép co lại thì lớp
+   cuộn của bảng mới nhận được bề rộng hữu hạn để cuộn bên trong. */
+.mod-viewport .content-card,
+.mod-grid-2 > * {
+    min-width: 0;
+}
+
+.mod-section-title {
+    margin: 0 0 16px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.mod-content[hidden] {
+    display: none;
+}
+
+.mod-stat-note {
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+/* Hai cột trên màn hình rộng, một cột khi hẹp. Dùng auto-fit thay vì điểm ngắt
+   cứng nên không phải đồng bộ con số với responsive.css. */
+.mod-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.mod-grid-2 > .content-card {
+    margin-bottom: 0;
+}
+
+/* Chỉ ẩn bằng mắt, vẫn đọc được bằng trình đọc màn hình (dùng cho <caption>). */
+.mod-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ==================================================================
+   2. TRẠNG THÁI TẢI / LỖI
+   ================================================================== */
+
+.mod-status:empty {
+    display: none;
+}
+
+.mod-status.is-loading {
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-alt);
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.mod-error {
+    padding: 32px 24px;
+    margin-bottom: 20px;
+    text-align: center;
+    border: 1px solid var(--border-color);
+    border-left: 3px solid #B3261E;
+    border-radius: 8px;
+    background: var(--bg-color);
+}
+
+.mod-error-title {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.mod-error-text {
+    margin: 0 0 18px;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+/* ==================================================================
+   3. KHUNG XƯƠNG LÚC TẢI
+
+   Chiếm ĐÚNG chiều cao của nội dung thật, nên khi dữ liệu về trang không nhảy.
+   Người bật "giảm chuyển động" thì tắt nhấp nháy - xem cuối tệp.
+   ================================================================== */
+
+.mod-skeleton-bar,
+.mod-skeleton-card,
+.mod-skeleton-tile,
+.mod-skeleton-row td {
+    background: linear-gradient(90deg, var(--bg-alt) 25%, #f2f2f2 50%, var(--bg-alt) 75%);
+    background-size: 200% 100%;
+    animation: mod-shimmer 1.4s ease-in-out infinite;
+    border-radius: 6px;
+}
+
+/* Chiều cao lấy từ ĐO ĐẠC trên trang đã có dữ liệu, không phải ước lượng:
+   thanh phân bố 22px, dòng bảng 68px (ô module hai dòng), thẻ ModerationItem
+   177px, ô hàng đợi 117px. Lệch bao nhiêu ở đây là trang giật bấy nhiêu lúc dữ
+   liệu về, nên đây là những con số đáng đo thay vì đoán. */
+.mod-skeleton-bar { height: 22px; margin-bottom: 12px; }
+.mod-skeleton-card { height: 165px; margin-bottom: 12px; }
+.mod-skeleton-tile { height: 117px; }
+/* width: 100% là bắt buộc: một <td> đặt display:block sẽ co về bề rộng nội
+   dung (ở đây là rỗng), nên nếu thiếu dòng này thì thanh xương chỉ dài bằng cột
+   đầu tiên thay vì trải hết bảng. */
+.mod-skeleton-row td { display: block; width: 100%; height: 62px; margin-bottom: 6px; }
+
+/* Sàn chiều cao cho vùng có số dòng thay đổi: khi rỗng, khối empty-state lấp
+   đúng chỗ mà khung xương vừa nhả ra, nên trang không co lại. */
+.mod-bars { min-height: 132px; }
+
+@keyframes mod-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* ==================================================================
+   4. THANH PHÂN BỐ (Phần 2 và Phần 3)
+
+   MỘT sắc độ cho mọi thanh. Đây là dữ liệu ĐỘ LỚN, không phải danh tính: tô
+   mỗi thanh một màu sẽ mời người đọc đi tìm ý nghĩa của màu, trong khi không
+   có ý nghĩa nào để tìm.
+
+   Con số thật in ngay bên phải mỗi thanh, nên chiều dài chỉ là gợi ý thị giác.
+   Trang KHÔNG in phần trăm ở đâu cả, vì backend không gửi phần trăm nào.
+   ================================================================== */
+
+.mod-bar-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mod-bar-row {
+    display: grid;
+    grid-template-columns: minmax(96px, 152px) 1fr auto;
+    align-items: center;
+    gap: 12px;
+}
+
+.mod-bar-label {
+    font-size: 13px;
+    color: var(--text-color);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mod-bar-track {
+    display: block;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--bg-alt);
+    overflow: hidden;
+}
+
+.mod-bar-fill {
+    display: block;
+    height: 100%;
+    min-width: 2px;
+    border-radius: 999px;
+    background: var(--primary-color);
+    transition: width .25s ease;
+}
+
+.mod-bar-value {
+    min-width: 48px;
+    text-align: right;
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-color);
+}
+
+/* ==================================================================
+   5. BẢNG SỨC KHOẺ MODULE
+   ================================================================== */
+
+.mod-table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    /* max-width chốt lại: bảng cuộn BÊN TRONG khung này, không nong khung ra. */
+    max-width: 100%;
+    min-width: 0;
+}
+
+.mod-table {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.mod-table th,
+.mod-table td {
+    padding: 12px 14px;
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.mod-table thead th {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: var(--bg-alt);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.mod-table tbody tr:last-child th,
+.mod-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.mod-table .mod-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.mod-module-cell {
+    font-weight: 400;
+}
+
+.mod-module-name {
+    display: block;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.mod-module-key {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* --- Huy hiệu sức khoẻ ---------------------------------------------
+   Ba màu dưới đây đã được kiểm bằng bộ kiểm tra bảng màu: nằm trong dải độ
+   sáng, đủ độ tương phản với nền, và cách nhau đủ xa với mắt thường.
+
+   Cặp holding/clean rơi vào vùng sát ngưỡng với người mù màu đỏ-lục, và điều
+   đó chỉ chấp nhận được vì màu KHÔNG BAO GIỜ là kênh duy nhất ở đây: mỗi huy
+   hiệu luôn mang một biểu tượng và một chữ. Bỏ chữ đi là phá vỡ điều kiện đó. */
+
+.mod-health {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    border: 1px solid currentColor;
+    background: var(--bg-color);
+}
+
+.mod-health-icon { font-size: 11px; line-height: 1; }
+
+.mod-health-idle { color: #4C6EF5; }
+.mod-health-clean { color: #0E8C55; }
+.mod-health-holding { color: #B26B00; }
+
+/* ==================================================================
+   6. MODERATION ITEM CARD
+
+   MỘT bộ vẽ cho cả 11 module và cho cả hai dòng thời gian. Không có lớp riêng
+   theo module ở đây, và cố ý không nên có: thêm .mod-item-recipe là bước đầu
+   của mười một biến thể phải bảo trì song song.
+   ================================================================== */
+
+/* Hai dòng thời gian có số mục THAY ĐỔI (0 đến 10), nên chiều cao của chúng
+   không thể đặt trước bằng khung xương: đặt cho 3 thì lúc đầy trang tụt hơn
+   1000px, đặt cho 10 thì lúc rỗng trang co lại đúng chừng ấy.
+   Khoá chiều cao và cho cuộn bên trong là cách duy nhất khiến CẢ HAI trường hợp
+   đứng yên - và nó cũng giữ trang gọn khi cả hai cột cùng đầy. */
+.mod-item-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 520px;
+    overflow-y: auto;
+    /* Giữ chỗ thanh cuộn cố định: vừa cho thấy vùng này cuộn được, vừa tránh
+       thẻ bị xê dịch vài pixel lúc thanh cuộn xuất hiện. */
+    scrollbar-gutter: stable;
+    padding-right: 4px;
+}
+
+/* Vùng cuộn phải hội tụ được tiêu điểm, nếu không người dùng bàn phím không có
+   cách nào cuộn nó. tabindex nằm trong view; đây là phần hiển thị tiêu điểm. */
+.mod-item-list:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+.mod-item {
+    padding: 14px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-color);
+}
+
+.mod-item.is-missing {
+    background: var(--bg-alt);
+    border-style: dashed;
+}
+
+.mod-item-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.mod-module-tag {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--primary-hover);
+}
+
+.mod-item-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-color);
+    overflow-wrap: anywhere;
+}
+
+.mod-item.is-missing .mod-item-title {
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+.mod-item-sub {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+.mod-item-event {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--text-color);
+}
+
+.mod-item-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.mod-item-chips:empty { display: none; }
+
+.mod-chip {
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-alt);
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.mod-chip-muted { font-style: italic; }
+
+/* Nhóm sự kiện không phải 'transition': thao tác đã bị chặn hoặc thất bại,
+   trạng thái KHÔNG đổi. Phải nhìn khác hẳn một sự kiện thành công. */
+.mod-chip-warn {
+    border-color: #B26B00;
+    background: var(--bg-color);
+    color: #B26B00;
+    font-weight: 600;
+}
+
+/* --- Nhãn trạng thái vòng đời ---
+   Trung tính có chủ ý: trạng thái vòng đời không có tốt/xấu, chỉ có đang ở đâu.
+   Riêng 'trash' và 'purged' được nhấn hơn vì đó là hai trạng thái mà người đọc
+   quét màn hình cần thấy trước. */
+.mod-state {
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-alt);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.mod-state-trash,
+.mod-state-purged {
+    border-color: #B26B00;
+    color: #B26B00;
+    background: var(--bg-color);
+}
+
+/* ==================================================================
+   7. DANH MỤC HÀNG ĐỢI
+
+   Thẻ CỐ Ý không điều hướng: trang hàng đợi thuộc Trash Center (Phần 4) và
+   chưa tồn tại. Con trỏ default + aria-disabled nói đúng điều đó, thay vì một
+   liên kết trông bấm được nhưng dẫn tới 404.
+   ================================================================== */
+
+.mod-queue-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.mod-queue-tile {
+    padding: 14px 16px;
+    border: 1px dashed var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-alt);
+}
+
+.mod-queue-name {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.mod-queue-note {
+    display: block;
+    margin-top: 10px;
+    font-size: 11px;
+    font-style: italic;
+    color: var(--text-muted);
+}
+
+/* ==================================================================
+   8. MÀN HÌNH HẸP
+
+   Bảng đã cuộn ngang được ở .mod-table-scroll nên không cần đổi cấu trúc; ở
+   đây chỉ thu gọn phần lưới và cột nhãn của thanh phân bố.
+   ================================================================== */
+
+@media (max-width: 768px) {
+    .mod-grid-2 {
+        grid-template-columns: 1fr;
+    }
+
+    .mod-bar-row {
+        grid-template-columns: minmax(84px, 110px) 1fr auto;
+        gap: 8px;
+    }
+
+    .mod-bar-value { min-width: 40px; }
+
+    .mod-queue-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Tôn trọng lựa chọn giảm chuyển động của hệ điều hành: khung xương vẫn giữ
+   đúng chỗ, chỉ không nhấp nháy nữa. */
+@media (prefers-reduced-motion: reduce) {
+    .mod-skeleton-bar,
+    .mod-skeleton-card,
+    .mod-skeleton-tile,
+    .mod-skeleton-row td {
+        animation: none;
+    }
+
+    .mod-bar-fill { transition: none; }
+}
+
+/* ==================================================================
+   PHẦN 4 - HÀNG ĐỢI, TRASH CENTER, CHI TIẾT MỤC
+   (Epic 1, Sprint C Phần 4)
+
+   Tất cả đều là kiểu dáng RIÊNG CỦA TRANG. Không quy tắc nào ở dưới đụng tới
+   lớp dùng chung của khu quản trị: bảng vẫn là .admin-table, nút vẫn là
+   .btn-gold-*, hộp thoại vẫn là .modal-overlay/.modal-box, ô lọc vẫn là
+   .admin-field. Chỉ có phần Moderation chưa có sẵn mới được thêm.
+   ================================================================== */
+
+/* ---- Dải thông báo kết quả thao tác ---- */
+
+.mod-notice:empty { display: none; }
+
+.mod-notice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    border: 1px solid var(--border-color);
+    border-left-width: 3px;
+    border-radius: 8px;
+    font-size: 14px;
+    background: var(--bg-color);
+}
+
+/* Biểu tượng đi kèm chữ ở mọi trạng thái: màu không bao giờ là kênh duy nhất
+   phân biệt thành công với thất bại. */
+.mod-notice-icon { font-size: 14px; line-height: 1; }
+.mod-notice.is-success { border-left-color: #0E8C55; color: #0E8C55; }
+.mod-notice.is-error { border-left-color: #B3261E; color: #B3261E; }
+.mod-notice.is-info { border-left-color: var(--primary-color); color: var(--text-muted); }
+
+/* ---- Bộ lọc ---- */
+
+.mod-filter-grid { align-items: end; }
+/* Ô tìm kiếm KHÔNG chiếm hai cột: lưới tự lấp chỗ trống, nên một ô rộng gấp đôi
+   sẽ bị đẩy lên hàng trên và các ô ngày rơi xuống dưới nó - thứ tự đọc không
+   còn khớp thứ tự khai báo. */
+.mod-field-search input[disabled] { background: var(--bg-alt); cursor: not-allowed; }
+
+.mod-results-head { align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.mod-results-head .card-title { margin-bottom: 0; }
+
+/* ---- Bảng hàng đợi ---- */
+
+.mod-queue-table { min-width: 940px; }
+
+.mod-queue-table tbody tr.is-missing { background: var(--bg-alt); }
+
+/* Cột tiêu đề cần một sàn bề rộng: không có nó, trình duyệt bóp cột xuống theo
+   cột hẹp nhất và một tiêu đề như 'p4-msjz6hsd-ann' bị xé thành ba dòng. */
+.mod-cell-item { min-width: 220px; max-width: 320px; }
+
+/* Mã người sở hữu là UUID dài - cắt bớt thay vì để nó nong cột ra hoặc xuống
+   dòng lởm chởm. Giá trị đầy đủ vẫn có ở trang chi tiết. */
+.mod-cell-owner {
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mod-item-link {
+    font-weight: 600;
+    color: var(--text-color);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.mod-item-link:hover,
+.mod-item-link:focus-visible { color: var(--primary-hover); text-decoration: underline; }
+
+.mod-sub {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+.mod-muted { color: var(--text-muted); }
+
+.mod-owner-id,
+.mod-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+.mod-cell-event { min-width: 200px; }
+.mod-cell-actions { white-space: nowrap; }
+
+/* ---- Nút thao tác ---- */
+
+.mod-action-row,
+.mod-cell-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.mod-act {
+    padding: 5px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background: var(--bg-color);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-color);
+    cursor: pointer;
+    transition: border-color .15s ease, color .15s ease;
+}
+
+.mod-act:hover:not(:disabled) { border-color: var(--primary-color); color: var(--primary-hover); }
+.mod-act:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+
+/* Nút bị vô hiệu KHÔNG bị làm mờ tới mức không đọc được: nó vẫn phải nói cho
+   người dùng biết hành động đó tồn tại nhưng chưa gọi được (kèm title). */
+.mod-act:disabled {
+    color: var(--text-muted);
+    background: var(--bg-alt);
+    cursor: not-allowed;
+    border-style: dashed;
+}
+
+/* Hành động phá huỷ: viền và chữ khác hẳn, KÈM chữ "Purge" - không dựa vào màu. */
+.mod-act-danger { border-color: #B3261E; color: #B3261E; }
+.mod-act-danger:hover:not(:disabled) { border-color: #8C1D18; color: #8C1D18; }
+
+.mod-btn-danger {
+    padding: 10px 20px;
+    border: 1px solid #B3261E;
+    border-radius: 8px;
+    background: #B3261E;
+    color: var(--white);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mod-btn-danger:hover { background: #8C1D18; border-color: #8C1D18; }
+.mod-btn-danger:focus-visible { outline: 2px solid #8C1D18; outline-offset: 2px; }
+
+/* ---- Hộp thoại xác nhận ---- */
+
+.mod-confirm-lead { margin: 0; font-size: 14px; color: var(--text-color); }
+.mod-confirm-lead.is-danger { font-weight: 600; color: #B3261E; }
+
+.mod-confirm-detail {
+    margin: 10px 0 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--bg-alt);
+    font-size: 13px;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+.mod-confirm-actions { margin-top: 6px; gap: 10px; }
+
+/* ---- Phân trang ---- */
+
+.mod-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+.mod-pagination:empty { display: none; }
+.mod-page-info { font-size: 13px; color: var(--text-muted); }
+
+/* ---- Trang chi tiết ---- */
+
+.mod-breadcrumb {
+    margin: 0 0 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.mod-breadcrumb a { color: var(--primary-hover); text-decoration: none; }
+.mod-breadcrumb a:hover { text-decoration: underline; }
+
+.mod-missing-note {
+    grid-column: 1 / -1;
+    margin: 0 0 8px;
+    padding: 10px 12px;
+    border: 1px dashed var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-alt);
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.mod-error-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* ---- Timeline ---- */
+
+.mod-timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 22px;
+    position: relative;
+}
+
+/* Đường dọc nối các mốc - thuần trang trí, dữ liệu nằm hết trong chữ. */
+.mod-timeline::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    background: var(--border-color);
+}
+
+.mod-tl-item { position: relative; padding: 0 0 20px; }
+.mod-tl-item:last-child { padding-bottom: 0; }
+
+.mod-tl-marker {
+    position: absolute;
+    left: -22px;
+    top: 5px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--bg-color);
+    border: 2px solid var(--primary-color);
+}
+
+/* Sự kiện KHÔNG phải 'transition' (thất bại, bị từ chối quyền) không làm đổi
+   trạng thái - mốc của chúng phải nhìn khác, và nhãn nhóm luôn hiện thành chữ. */
+.mod-tl-failure .mod-tl-marker,
+.mod-tl-permission .mod-tl-marker { border-color: #B26B00; }
+
+.mod-tl-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-color);
+}
+
+.mod-tl-head time { font-size: 12px; color: var(--text-muted); }
+
+.mod-tl-transition {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0 0;
+}
+
+.mod-tl-arrow { color: var(--text-muted); }
+
+.mod-tl-reason {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+/* ---- Khung xương riêng của Phần 4 ---- */
+
+.mod-skeleton-field,
+.mod-skeleton-timeline {
+    background: linear-gradient(90deg, var(--bg-alt) 25%, #f2f2f2 50%, var(--bg-alt) 75%);
+    background-size: 200% 100%;
+    animation: mod-shimmer 1.4s ease-in-out infinite;
+    border-radius: 6px;
+}
+
+.mod-skeleton-field { height: 46px; }
+.mod-skeleton-timeline { height: 62px; margin-bottom: 20px; list-style: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .mod-skeleton-field,
+    .mod-skeleton-timeline { animation: none; }
+}
+
+/* ---- Màn hình hẹp ----
+   Bảng đã cuộn ngang bên trong .mod-table-scroll nên không đổi cấu trúc; ở đây
+   chỉ cho ô lọc và ô tìm kiếm trải hết một cột. */
+
+@media (max-width: 768px) {
+    .mod-field-search { grid-column: span 1; }
+    .mod-results-head { flex-direction: column; align-items: flex-start; gap: 4px; }
+    .mod-pagination { gap: 10px; }
+}
+
+/* ==================================================================
+   PHẦN 5 - THAO TÁC HÀNG LOẠT (Epic 1, Sprint C Phần 5)
+
+   Tất cả là kiểu dáng RIÊNG CỦA TRANG. Không quy tắc nào ở dưới đụng tới lớp
+   dùng chung của khu quản trị.
+   ================================================================== */
+
+/* ---- Cột chọn ---- */
+
+.mod-cell-select {
+    width: 44px;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.mod-cell-select input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    cursor: pointer;
+    accent-color: var(--primary-color);
+}
+
+.mod-cell-select input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+/* ---- Thanh thao tác hàng loạt ---- */
+
+.mod-bulkbar[hidden] { display: none; }
+
+.mod-bulkbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    border: 1px solid var(--primary-color);
+    border-radius: 10px;
+    background: var(--bg-alt);
+}
+
+.mod-bulk-count {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.mod-bulk-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    /* Đẩy nút "Clear selection" sang phải khi còn chỗ, và tự xuống dòng khi hết. */
+    flex: 1 1 auto;
+}
+
+/* Số mục đủ điều kiện in NGAY TRÊN nút: người dùng thấy trước con số sẽ bị tác
+   động, không phải đoán từ số đang chọn. */
+.mod-bulk-n {
+    display: inline-block;
+    min-width: 18px;
+    padding: 0 5px;
+    margin-left: 4px;
+    border-radius: 999px;
+    background: var(--bg-alt);
+    font-variant-numeric: tabular-nums;
+}
+
+.mod-act-danger .mod-bulk-n { background: #FDECEA; }
+.mod-act:disabled .mod-bulk-n { background: var(--bg-color); }
+
+.mod-act.is-busy { opacity: .7; }
+
+.mod-bulk-clear {
+    padding: 4px 10px;
+    border: 0;
+    background: none;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.mod-bulk-clear:hover { color: var(--text-color); }
+.mod-bulk-clear:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+
+/* ---- Tóm tắt kết quả ---- */
+
+.mod-bulk-result:empty { display: none; }
+
+.mod-bulk-result {
+    margin-bottom: 16px;
+    border: 1px solid var(--border-color);
+    border-left-width: 3px;
+    border-radius: 10px;
+    background: var(--bg-color);
+    overflow: hidden;
+}
+
+.mod-bulk-result.is-success { border-left-color: #0E8C55; }
+.mod-bulk-result.is-error { border-left-color: #B26B00; }
+
+.mod-br-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--text-color);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.mod-br-batch {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.mod-br-head .mod-bulk-clear { margin-left: auto; }
+
+.mod-br-table { min-width: 720px; font-size: 13px; }
+.mod-br-id {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Mỗi kết quả có BIỂU TƯỢNG và CHỮ trong ô đầu tiên, nên màu nền chỉ là lớp
+   nhấn thêm - không ai phải phân biệt thành công với thất bại bằng màu. */
+.mod-br-succeeded td:first-child { color: #0E8C55; font-weight: 600; }
+.mod-br-failed td:first-child { color: #B3261E; font-weight: 600; }
+.mod-br-skipped td:first-child { color: var(--text-muted); font-weight: 600; }
+
+/* ---- Màn hình hẹp ---- */
+
+@media (max-width: 768px) {
+    .mod-bulkbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .mod-bulk-actions { justify-content: flex-start; }
+    .mod-br-head .mod-bulk-clear { margin-left: 0; }
+}

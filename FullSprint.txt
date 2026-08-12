@@ -1,0 +1,57 @@
+✅ Foundation
+
+✅ Membership
+
+✅ Recipes (Done)
+
+✅ Tips (Done)
+
+✅ Contest Sprint 1
+
+✅ Contest Sprint 2
+
+✅ Contest Sprint 3
+   User Contest Center
+   + My Contests
+   + Dashboard
+   + Quick Edit
+   + Analytics
+
+✅ Contest Sprint 4
+   Admin Contest Center
+
+✅ Contest Sprint 5
+   Winners
+
+✅ Announcements
+
+✅ Feedback + CONTACT
+
+✅ FAQ + CONTEST RULES
+
+✅ Website MAIN Settings
+
+✅Membership CRUD
+
+⬜ Final Regression
+
+PART 2
+========================
+
+EPIC
+
+Content Lifecycle
+
+Delete Queue
+
+Trash
+
+Automation
+
+Notification
+
+Retention
+
+Audit Log
+
+Moderation

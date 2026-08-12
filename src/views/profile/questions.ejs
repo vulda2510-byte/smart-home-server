@@ -1,0 +1,82 @@
+<!-- Profile > My Questions (Sprint 8, Phần 2).
+     Cùng layout, cùng sidebar, cùng class với Recipes / Tips / Announcement /
+     Feedback / Contact Requests.
+
+     Người dùng KHÔNG sửa được câu hỏi đã gửi - đúng như đề bài. Hành động duy
+     nhất là rút lại, và chỉ trong cửa sổ 24 giờ dùng chung của dự án. -->
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">My Questions</h1>
+                <p class="page-subtitle">
+                    Questions you have sent to our Help Center, and where each one stands.
+                    Questions cannot be edited once submitted, and can only be withdrawn
+                    within <%= withdrawWindowHours %> hours.
+                </p>
+            </div>
+            <div class="viewport-actions">
+                <a href="/faq#faqAsk" class="btn-gold-solid">Ask a question</a>
+            </div>
+        </div>
+
+        <!-- Bộ lọc. Trạng thái và danh mục sinh từ service, không ghi cứng. -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-filter"></i> Search &amp; Filter</h3>
+
+            <div class="search-input-group admin-search">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="myQSearch" placeholder="Search by ticket number, title or question…">
+            </div>
+
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Status</span>
+                    <select id="myQStatus">
+                        <option value="">Any</option>
+                        <% statusOptions.forEach(s => { %>
+                            <option value="<%= s %>"><%= statusLabels[s] %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Category</span>
+                    <select id="myQCategory">
+                        <option value="">Any</option>
+                        <% categories.forEach(c => { %>
+                            <option value="<%= c.value %>"><%= c.label %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="myQReset" class="btn-gold-outline">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="flex-between mb-24">
+                <h3 class="card-title"><i class="fa-regular fa-circle-question"></i> Submitted Questions</h3>
+                <span class="text-muted text-sm" id="myQShown">—</span>
+            </div>
+
+            <div id="myQList" class="feedback-list">
+                <div class="empty-state">
+                    <i class="fa-regular fa-hourglass empty-state-icon"></i>
+                    <p class="empty-state-title">Loading your questions…</p>
+                </div>
+            </div>
+
+            <div class="admin-pagination" id="myQPagination"></div>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/profile-questions.js"></script>

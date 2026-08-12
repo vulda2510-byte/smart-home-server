@@ -1,0 +1,98 @@
+<%
+/**
+ * THẺ GÓI DÙNG CHUNG (Sprint 10 Part 3).
+ *
+ * Đây là template DUY NHẤT dựng một thẻ gói. Trang Membership công khai và ô
+ * Preview trong Membership Plans đều include chính file này, nên thứ admin xem
+ * trước luôn là thứ người dùng thật sự nhìn thấy - không có bản sao thứ hai để
+ * lệch nhau.
+ *
+ * Tham số:
+ *   plan          - object đã qua membershipService.presentPlan()
+ *   cta           - { type: 'link' | 'disabled', href, label }  (tuỳ chọn)
+ *   slug          - hậu tố cho id/data dùng bởi JS đổi số kỳ ('premium', 'vip'…)
+ *   periodOptions - mảng bội số kỳ; rỗng/không truyền thì không hiện nút chọn kỳ
+ *   variant       - 'featured' để tô đậm thẻ nổi bật
+ *   preview       - true khi dùng trong khu quản trị: bỏ id/href để không đụng
+ *                   tới JS của trang công khai
+ */
+const _cta = typeof cta !== 'undefined' && cta ? cta : null;
+const _slug = typeof slug !== 'undefined' && slug ? slug : '';
+const _periods = typeof periodOptions !== 'undefined' && Array.isArray(periodOptions) ? periodOptions : [];
+const _variant = typeof variant !== 'undefined' ? variant : '';
+const _preview = typeof preview !== 'undefined' && preview;
+const _showPeriods = _periods.length > 0 && plan.isPurchasable;
+const _cardId = (!_preview && _slug) ? `card-${_slug}` : '';
+%>
+<div class="plan-card <%= _variant === 'featured' ? 'plan-premium' : '' %>"
+    <% if (_cardId) { %>id="<%= _cardId %>"<% } %>
+    data-plan-id="<%= plan.id %>"
+    data-base-price="<%= plan.price %>"
+    data-cycle-label="<%= plan.billingCycleLabel %>"
+    <% if (plan.themeColor) { %>style="--plan-accent: <%= plan.themeColor %>;"<% } %>>
+
+    <% if (plan.ribbon) { %><div class="plan-ribbon"><%= plan.ribbon %></div><% } %>
+    <% if (plan.isPopular) { %><div class="popular-tag">RECOMMENDED</div><% } %>
+
+    <div class="card-header">
+        <div class="card-header-top">
+            <h3 class="plan-name">
+                <% if (plan.icon) { %><i class="<%= plan.icon %>"></i> <% } %><%= plan.name %>
+            </h3>
+
+            <% if (_showPeriods) { %>
+            <div class="multiplier-toggle" data-plan="<%= _slug %>">
+                <% _periods.forEach((mult, i) => { %>
+                <button type="button" class="multiplier-btn <%= i === 0 ? 'active' : '' %>" data-mult="<%= mult %>"><%= mult %>x</button>
+                <% }) %>
+            </div>
+            <% } %>
+        </div>
+
+        <% if (plan.badge) { %><span class="plan-badge"><%= plan.badge %></span><% } %>
+
+        <div class="price-container">
+            <div class="price-wrapper">
+                <% if (plan.isPurchasable) { %>
+                    <span class="plan-price" <% if (!_preview && _slug) { %>id="display-price-<%= _slug %>"<% } %>>$<%= plan.price.toFixed(2) %></span>
+                    <span class="price-period" <% if (!_preview && _slug) { %>id="display-period-<%= _slug %>"<% } %>>/<%= plan.billingCycleLabel %></span>
+                <% } else { %>
+                    <span class="plan-price"><%= plan.priceLabel %></span>
+                <% } %>
+            </div>
+        </div>
+
+        <% if (plan.trialDays) { %>
+            <p class="plan-trial"><%= plan.trialDays %>-day free trial</p>
+        <% } %>
+
+        <p class="plan-desc"><%= plan.description %></p>
+    </div>
+
+    <div class="card-body">
+        <ul class="plan-features">
+            <% plan.features.forEach(feature => { %>
+            <li>
+                <svg class="check-icon <%= _variant === 'featured' ? 'icon-primary' : '' %>" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span><%= feature %></span>
+            </li>
+            <% }) %>
+        </ul>
+    </div>
+
+    <div class="card-footer">
+        <% if (_preview) { %>
+            <button class="btn <%= _variant === 'featured' ? 'btn-plan-primary' : 'btn-plan-outline' %> btn-block" type="button" disabled>
+                <%= plan.isPurchasable ? `Get ${plan.name}` : 'Get Started' %>
+            </button>
+        <% } else if (_cta && _cta.type === 'link') { %>
+            <a href="<%= _cta.href %>"
+                <% if (_slug) { %>id="btn-checkout-<%= _slug %>"<% } %>
+                class="btn <%= _variant === 'featured' ? 'btn-plan-primary' : 'btn-plan-outline' %> btn-block">
+                <%= plan.isPurchasable ? `Get ${plan.name}` : 'Get Started' %>
+            </a>
+        <% } else if (_cta) { %>
+            <button class="btn btn-plan-disabled btn-block" disabled><%= _cta.label %></button>
+        <% } %>
+    </div>
+</div>

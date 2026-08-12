@@ -1,0 +1,217 @@
+<!-- Admin > Feedback (Sprint 7, Phần 2) - hộp thư trung tâm.
+     Cùng layout, cùng sidebar, cùng thẻ thống kê với Recipe / Tip / Contest /
+     Announcement Management. Không thư viện biểu đồ nào được nạp thêm. -->
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Feedback</h1>
+                <p class="page-subtitle">
+                    Every rating and message sent through the Support Center. Replies are
+                    delivered as a website notification, plus email when the member has email
+                    notifications enabled. Guests are always answered by email.
+                </p>
+            </div>
+        </div>
+
+        <!-- Thẻ thống kê. Chỉ con số - dùng lại đúng .stats-row/.stat-card sẵn có. -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <span class="stat-card-value" id="fbAdminTotal">—</span>
+                <span class="stat-card-label">Total Feedback</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="fbAdminAverage">—</span>
+                <span class="stat-card-label">Average Rating</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="fbAdminWeekly">—</span>
+                <span class="stat-card-label">This Week</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="fbAdminMonthly">—</span>
+                <span class="stat-card-label">This Month</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="fbAdminNew">—</span>
+                <span class="stat-card-label">New</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="fbAdminProgress">—</span>
+                <span class="stat-card-label">In Progress</span>
+            </div>
+        </div>
+
+        <!-- Phân bố trạng thái / danh mục: hai danh sách con số, không biểu đồ. -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-chart-simple"></i> Distribution</h3>
+            <div class="form-row-2">
+                <div>
+                    <p class="admin-field-label">By status</p>
+                    <ul class="fb-distribution" id="fbAdminStatusDist"><li>—</li></ul>
+                </div>
+                <div>
+                    <p class="admin-field-label">By category</p>
+                    <ul class="fb-distribution" id="fbAdminCategoryDist"><li>—</li></ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bộ lọc: mọi lựa chọn sinh từ model qua service. -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-filter"></i> Search &amp; Filter</h3>
+
+            <div class="search-input-group admin-search">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="fbAdminSearch" placeholder="Search by ticket, message, name or email…">
+            </div>
+
+            <!-- Tra cứu MÃ PHIẾU chính xác: khác ô tìm kiếm ở trên (tìm gần
+                 đúng, lọc bảng), ô này mở thẳng phiếu đúng mã. Cả hai hộp thư
+                 đều có, đúng yêu cầu "Ticket Lookup" của Phần 4. -->
+            <div class="admin-filter-grid">
+                <label class="admin-field sc-lookup-field">
+                    <span class="admin-field-label">Ticket lookup</span>
+                    <input type="text" id="fbAdminLookup" maxlength="30"
+                           placeholder="FB-20260805-000001" autocomplete="off">
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="fbAdminLookupBtn" class="btn-gold-outline">Open ticket</button>
+                    <span class="field-hint" id="fbAdminLookupHint"></span>
+                </div>
+            </div>
+
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Status</span>
+                    <select id="fbAdminStatus">
+                        <option value="">Any</option>
+                        <% statusOptions.forEach(s => { %>
+                            <option value="<%= s %>"><%= statusLabels[s] %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Rating</span>
+                    <select id="fbAdminRating">
+                        <option value="">Any</option>
+                        <% [5, 4, 3, 2, 1].forEach(r => { %>
+                            <option value="<%= r %>"><%= r %> star<%= r > 1 ? 's' : '' %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Category</span>
+                    <select id="fbAdminCategory">
+                        <option value="">Any</option>
+                        <% categories.forEach(c => { %>
+                            <option value="<%= c.value %>"><%= c.label %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Sender</span>
+                    <select id="fbAdminSender">
+                        <option value="">Any</option>
+                        <option value="guest">Guest</option>
+                        <option value="member">Member</option>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">From</span>
+                    <input type="date" id="fbAdminFrom">
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">To</span>
+                    <input type="date" id="fbAdminTo">
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Sort</span>
+                    <select id="fbAdminSort">
+                        <% sortOptions.forEach(s => { %>
+                            <option value="<%= s %>"><%= s.replace('_', ' ') %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="fbAdminReset" class="btn-gold-outline">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Thao tác hàng loạt. Chỉ bật khi đã chọn ít nhất một dòng. -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-layer-group"></i> Bulk Actions</h3>
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Action</span>
+                    <select id="fbAdminBulkAction">
+                        <option value="archive">Archive</option>
+                        <option value="spam">Mark as Spam</option>
+                        <option value="delete">Soft Delete</option>
+                    </select>
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="fbAdminBulkApply" class="btn-danger-outline" disabled>
+                        Apply to selected
+                    </button>
+                    <span class="field-hint" id="fbAdminSelectedCount">No rows selected</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="flex-between mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-inbox"></i> Feedback Inbox</h3>
+                <span class="text-muted text-sm" id="fbAdminShown">—</span>
+            </div>
+
+            <div class="table-responsive-custom">
+                <table class="admin-table" id="fbAdminTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 36px;">
+                                <input type="checkbox" id="fbAdminSelectAll" aria-label="Select all rows">
+                            </th>
+                            <th>Ticket</th>
+                            <th>Date</th>
+                            <th>Sender</th>
+                            <th>Rating</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th>Contact</th>
+                            <th>Last Updated</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="fbAdminBody">
+                        <tr><td colspan="10" class="text-center text-muted">Loading feedback…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="admin-pagination" id="fbAdminPagination"></div>
+        </div>
+
+        <!-- Chi tiết một góp ý. Ẩn cho tới khi admin bấm View. -->
+        <div class="content-card mt-24" id="fbAdminDetail" hidden>
+            <div class="flex-between mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-file-lines"></i> Feedback Detail</h3>
+                <button type="button" class="btn-gold-outline" id="fbAdminDetailClose">Close</button>
+            </div>
+            <div id="fbAdminDetailBody"></div>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<!-- Bộ vẽ lịch sử dùng chung - khung chi tiết hiển thị Timeline / Reply History
+     / Notification History giống hệt trang Profile. -->
+<script src="/js/support-timeline.js"></script>
+<script src="/js/admin-feedback.js"></script>

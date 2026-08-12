@@ -1,97 +1,74 @@
+<!-- admin.css đã được style.css @import sẵn nên không link lại ở đây. -->
+
 <%- include('../partials/header') %>
 
-<link rel="stylesheet" href="/css/member-dashboard.css">
+<!-- Dùng CHUNG layout của Profile: cùng wrapper, cùng sidebar, cùng component. -->
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
 
-<div class="container my-4">
-    <h2 class="section-title">Admin Dashboard</h2>
-    <p class="text-muted">Manage contest FAQs and site content.</p>
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Admin Dashboard</h1>
+                <p class="page-subtitle">Site administration for <%= user.firstName || user.username %>.</p>
+            </div>
+            <a href="/recipes/new" class="btn-gold-solid">+ New Recipe</a>
+        </div>
 
-    <div class="stats-grid mt-section">
-        <div class="card text-center p-20">
-            <h3 id="statPending">—</h3>
-            <p class="text-muted text-sm">Pending FAQs</p>
+        <!-- Số liệu dùng lại .stats-row / .stat-card của Profile -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <span class="stat-card-value" id="statPending">—</span>
+                <span class="stat-card-label">Pending FAQs</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="statAnswered">—</span>
+                <span class="stat-card-label">Answered FAQs</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value"><%= (stats && stats.recipesCount) || 0 %></span>
+                <span class="stat-card-label">My Recipes</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value"><%= (stats && stats.likesCount) || 0 %></span>
+                <span class="stat-card-label">Likes</span>
+            </div>
         </div>
-        <div class="card text-center p-20">
-            <h3 id="statAnswered">—</h3>
-            <p class="text-muted text-sm">Answered FAQs</p>
-        </div>
-    </div>
 
-    <section class="card p-4 mt-section">
-        <h3 class="section-title">Pending Questions</h3>
-        <div id="pendingFaqs">
-            <p class="text-muted">Loading...</p>
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-bolt"></i> Quick Actions</h3>
+            <div class="admin-quick-grid">
+                <a href="/admin/recipes" class="admin-quick-tile">
+                    <span class="admin-quick-title">Recipe Management</span>
+                    <span class="admin-quick-text">Create, edit, publish and set access levels.</span>
+                </a>
+                <a href="/admin/contests" class="admin-quick-tile">
+                    <span class="admin-quick-title">Contest Management</span>
+                    <span class="admin-quick-text">Post contests and review entries.</span>
+                </a>
+                <a href="/admin/announcements" class="admin-quick-tile">
+                    <span class="admin-quick-title">Announcements</span>
+                    <span class="admin-quick-text">Publish winners and site news.</span>
+                </a>
+                <a href="/admin/membership-plans" class="admin-quick-tile">
+                    <span class="admin-quick-title">Membership Plans</span>
+                    <span class="admin-quick-text">Pricing, features and discounts.</span>
+                </a>
+            </div>
         </div>
-    </section>
 
-    <section class="card p-4 mt-section">
-        <h3 class="section-title">Quick Links</h3>
-        <div class="gap-buttons">
-            <a href="/contests" class="btn btn-outline">Contests</a>
-            <a href="/contests/faq" class="btn btn-outline">Public FAQ</a>
-            <a href="/contests/rules" class="btn btn-outline">Contest Rules</a>
-            <a href="/profile" class="btn btn-primary">My Profile</a>
+        <div class="content-card">
+            <h3 class="card-title"><i class="fa-regular fa-circle-question"></i> Pending Questions</h3>
+            <div id="pendingFaqs">
+                <div class="empty-state">
+                    <i class="fa-regular fa-hourglass empty-state-icon"></i>
+                    <p class="empty-state-title">Loading…</p>
+                </div>
+            </div>
         </div>
-    </section>
+    </main>
 </div>
 
-<script>
-    async function loadAdminFaqs() {
-        const res = await fetch('/api/v1/faqs', { credentials: 'same-origin' });
-        const result = await res.json();
-
-        if (!result.success) {
-            document.getElementById('pendingFaqs').innerHTML = '<p class="text-muted">Could not load FAQs.</p>';
-            return;
-        }
-
-        const pending = result.data.filter(f => f.status === 'pending' || !f.answer);
-        const answered = result.data.filter(f => f.status === 'answered' && f.answer);
-
-        document.getElementById('statPending').textContent = pending.length;
-        document.getElementById('statAnswered').textContent = answered.length;
-
-        if (!pending.length) {
-            document.getElementById('pendingFaqs').innerHTML = '<p class="text-muted">No pending questions.</p>';
-            return;
-        }
-
-        document.getElementById('pendingFaqs').innerHTML = pending.map(faq => `
-            <div class="card p-3 mb-3" data-faq-id="${faq.id}">
-                <p><strong>Q:</strong> ${faq.question}</p>
-                <p class="text-muted text-sm">By @${faq.author?.username || 'user'}</p>
-                <form class="answer-form mt-2">
-                    <textarea class="form-control mb-2" rows="2" placeholder="Write answer..." required></textarea>
-                    <button type="submit" class="btn btn-primary btn-sm">Publish Answer</button>
-                </form>
-            </div>
-        `).join('');
-
-        document.querySelectorAll('.answer-form').forEach(form => {
-            form.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const card = form.closest('[data-faq-id]');
-                const faqId = card.dataset.faqId;
-                const answer = form.querySelector('textarea').value.trim();
-
-                const res = await fetch('/api/v1/faqs/' + faqId + '/answer', {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    credentials: 'same-origin',
-                    body: JSON.stringify({ answer })
-                });
-                const result = await res.json();
-
-                if (result.success) {
-                    loadAdminFaqs();
-                } else {
-                    alert(result.message || 'Could not save answer.');
-                }
-            });
-        });
-    }
-
-    loadAdminFaqs();
-</script>
-
 <%- include('../partials/footer') %>
+
+<script src="/js/admin-dashboard.js"></script>

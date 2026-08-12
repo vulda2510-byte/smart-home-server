@@ -9,6 +9,28 @@
 .text-sm { font-size: 0.85rem; letter-spacing: 0.5px; }
 .block { display: block; }
 
+/* =========================================================
+   Sprint G Phần 1 - LỖI CÓ SẴN: .gap-buttons và .p-20 được dùng trong
+   rất nhiều view (home, recipes, contests, dashboard, profile...) nhưng
+   CHƯA TỪNG được khai báo ở đâu cả. responsive.css còn đặt
+   `flex-direction: column` cho .gap-buttons - một thuộc tính vô nghĩa
+   khi phần tử không phải flex container. Hệ quả nhìn thấy được: hai ô
+   lọc Difficulty/Sort ở trang Recipes rơi xuống hai dòng thay vì đứng
+   cạnh nhau, và các khối `.card.p-20` không hề có padding.
+
+   Khai báo ở đây đúng như markup vốn định làm - không đổi một dòng
+   markup nào. Đã kiểm tra lại toàn bộ trang dùng hai class này ở cả bốn
+   khổ màn hình sau khi sửa.
+   ========================================================= */
+.gap-buttons {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.p-20 { padding: 20px; }
+
 .text-link {
     color: var(--text-color);
     text-decoration: none;
@@ -21,11 +43,16 @@
     border-color: var(--primary-color);
 }
 
+/* Sprint G Phần 1: giữ nguyên cỡ chữ và kiểu chữ hoa vốn có, chỉ đổi sang
+   sắc vàng đậm hơn ĐÃ CÓ SẴN (--primary-hover). Lý do là trợ năng, không
+   phải thẩm mỹ: #C5A059 trên nền trắng chỉ đạt 2.46:1, thấp hơn cả ngưỡng
+   3:1 dành cho chữ lớn; #A88746 đạt 3.25:1 trên trắng và 6.45:1 trên đen
+   nên dùng được ở cả hai nền mà .section-title đang xuất hiện. */
 .section-title {
     font-size: 2.2rem;
     font-weight: bold;
     margin-bottom: 30px;
-    color: var(--primary-color);
+    color: var(--gold-strong);
     text-transform: uppercase;
     letter-spacing: 2px;
 }
@@ -51,7 +78,14 @@
     letter-spacing: 1px;
     border: 1px solid transparent;
     cursor: pointer;
-    transition: all 0.3s ease;
+    /* Liệt kê rõ thuộc tính thay cho `all` - `all` khiến trình duyệt phải
+       theo dõi mọi thuộc tính, và cũng làm mọi thay đổi layout bị trễ theo.
+       Giữ trong khoảng 150-300ms như yêu cầu. */
+    transition: background-color var(--t-base) var(--ease),
+                border-color var(--t-base) var(--ease),
+                color var(--t-base) var(--ease),
+                transform var(--t-fast) var(--ease),
+                box-shadow var(--t-base) var(--ease);
 }
 
 /* Nút chính (Đen) -> Hover (Vàng Gold) */

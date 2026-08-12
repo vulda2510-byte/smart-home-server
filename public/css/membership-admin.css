@@ -1,0 +1,694 @@
+/* public/css/membership-admin.css
+   Membership Admin Center (Sprint 10 Part 1).
+
+   Bảng/bộ lọc/phân trang dùng lại nguyên vẹn .admin-table, .admin-filter-grid,
+   .admin-pagination, .content-card có sẵn - file này chỉ thêm: thẻ KPI, badge
+   trạng thái subscription, menu hành động, modal đổi gói/lịch sử, và lưới
+   thông tin cho Member Detail. */
+
+/* ------------------------------------------------------------------ */
+/* KPI cards (Dashboard)                                               */
+/* ------------------------------------------------------------------ */
+
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.kpi-card {
+    background: var(--white);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.kpi-card-wide {
+    grid-column: span 1;
+}
+
+.kpi-card-label {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.kpi-card-value {
+    font-size: 1.9rem;
+    font-weight: 700;
+    color: var(--text-color);
+}
+
+.kpi-card-compare {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.kpi-card-compare.kpi-up { color: #1b6b3a; }
+.kpi-card-compare.kpi-down { color: #b3261e; }
+.kpi-card-compare.kpi-flat { color: var(--text-muted); }
+
+.kpi-card-note {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    opacity: 0.85;
+}
+
+/* ------------------------------------------------------------------ */
+/* Biểu đồ (Analytics - Sprint 10 Part 2)                              */
+/* ------------------------------------------------------------------ */
+
+/* Canvas cần một khung có CHIỀU CAO XÁC ĐỊNH, nếu không Chart.js ở chế độ
+   responsive sẽ tự co giãn vô hạn theo mỗi lần vẽ lại. */
+.chart-frame {
+    position: relative;
+    height: 320px;
+    width: 100%;
+}
+
+.chart-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 24px;
+}
+
+.chart-legend {
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.chart-legend li {
+    font-size: 0.86rem;
+}
+
+/* Mỗi dòng chú giải là một nút: bấm để mở bảng đã lọc theo gói đó. */
+.chart-legend-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: none;
+    border: none;
+    padding: 6px 8px;
+    border-radius: 8px;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    text-align: left;
+}
+
+.chart-legend-row:hover,
+.chart-legend-row:focus-visible {
+    background: rgba(197, 160, 89, 0.12);
+}
+
+.chart-legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.chart-legend-label {
+    flex: 1;
+    color: var(--text-color);
+}
+
+.chart-legend-value {
+    color: var(--text-muted);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Thẻ KPI bấm được: mở bảng Subscription Management kèm bộ lọc tương ứng.
+   Là <button> nên phải gỡ style mặc định của nút về lại dáng thẻ. */
+.kpi-card-action {
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.kpi-card-action:hover,
+.kpi-card-action:focus-visible {
+    transform: translateY(-2px);
+    border-color: var(--primary-color, #c5a059);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.10);
+}
+
+.section-title {
+    font-size: 0.86rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin: 0 0 12px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Trạng thái rỗng                                                     */
+/* ------------------------------------------------------------------ */
+
+.ms-empty-inner {
+    text-align: center;
+    padding: 48px 16px;
+}
+
+.ms-empty-inner i {
+    font-size: 2.4rem;
+    color: var(--text-muted);
+    opacity: 0.5;
+}
+
+.ms-empty-inner h3 {
+    margin: 16px 0 8px;
+    color: var(--text-color);
+}
+
+/* ------------------------------------------------------------------ */
+/* Membership Plans (Sprint 10 Part 3)                                 */
+/* ------------------------------------------------------------------ */
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+.row-archived { opacity: 0.55; }
+
+.plan-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.plan-actions button {
+    background: none;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    color: var(--text-color);
+}
+
+.plan-actions button:hover { background: rgba(197, 160, 89, 0.12); }
+.plan-actions .sub-action-danger { color: #b3261e; border-color: rgba(179, 38, 30, 0.4); }
+
+/* ------------------------------------------------------------------ */
+/* Plan Editor - hộp thoại ba vùng: đầu dính / thân cuộn / chân dính    */
+/* ------------------------------------------------------------------ */
+
+/* Viết là `.modal-box.modal-box-xl` chứ KHÔNG phải `.modal-box-xl`.
+   Quy tắc .modal-box (max-width: 480px) nằm ở phần dưới của file này; cùng độ
+   ưu tiên thì quy tắc đứng SAU thắng, nên nếu chỉ ghi .modal-box-xl thì hộp
+   thoại bị ép về 480px. Thêm một lớp nữa để độ ưu tiên cao hơn, không phụ
+   thuộc vào thứ tự dòng trong file. */
+.modal-box.modal-box-xl {
+    /* Khoảng bề ngang 900~1100px: bám 1100px trên màn rộng, không bao giờ
+       hẹp hơn 900px trừ khi chính màn hình nhỏ hơn thế. */
+    width: 100%;
+    min-width: min(900px, 100%);
+    max-width: 1100px;
+
+    /* Ghi đè .modal-box: hộp KHÔNG tự cuộn nữa, việc cuộn giao hết cho
+       .modal-body để đầu và chân đứng yên. Padding chuyển xuống từng vùng. */
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    max-height: 88vh;
+    overflow: hidden;
+}
+
+.modal-header,
+.modal-footer {
+    position: sticky;
+    z-index: 2;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--white);
+}
+
+.modal-header {
+    top: 0;
+    justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.modal-footer {
+    bottom: 0;
+    padding: 16px 24px;
+    border-top: 1px solid var(--border-color);
+}
+
+.modal-body {
+    flex: 1;
+    /* min-height: 0 là BẮT BUỘC. Mặc định một flex item không co nhỏ hơn nội
+       dung của nó, nên thiếu dòng này thân sẽ đẩy dài hộp thoại ra và
+       overflow: auto không bao giờ kích hoạt. */
+    min-height: 0;
+    overflow: auto;
+    padding: 24px;
+}
+
+/* Trái: biểu mẫu (2fr) - Phải: xem trước (1fr).
+   Bọc trong minmax(0, …) để bảng lịch sử rộng không thể phá vỡ tỉ lệ cột. */
+.editor-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+}
+
+.editor-preview {
+    position: sticky;
+    top: 0;
+}
+
+/* Thẻ xem trước dùng chung CSS thật của trang Membership, chỉ thu nhỏ lại cho
+   vừa cột bên phải - không sao chép style của thẻ sang đây. */
+.preview-grid {
+    display: block;
+    margin-top: 12px;
+}
+
+.preview-grid .plan-card {
+    max-width: 320px;
+    margin: 0;
+}
+
+/* Khu Save đã chuyển xuống .modal-footer (dính đáy hộp thoại), nên không còn
+   quy tắc .editor-actions riêng cho hộp thoại này. */
+
+.admin-field-wide { grid-column: 1 / -1; }
+
+.admin-field-inline {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Danh sách quyền lợi */
+.benefit-list {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+}
+
+.benefit-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.benefit-handle { color: var(--text-muted); cursor: grab; }
+.benefit-title { flex: 1; }
+
+.benefit-actions {
+    display: flex;
+    gap: 4px;
+}
+
+.benefit-actions button {
+    background: none;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 0.76rem;
+    cursor: pointer;
+    color: var(--text-color);
+}
+
+/* Ma trận tính năng */
+.matrix-table td, .matrix-table th { text-align: center; }
+.matrix-table td:first-child, .matrix-table th:first-child { text-align: left; }
+
+.matrix-group td {
+    background: rgba(197, 160, 89, 0.10);
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.74rem;
+    letter-spacing: 0.05em;
+    text-align: left !important;
+}
+
+.matrix-yes { color: #1b6b3a; font-weight: 700; }
+.matrix-no { color: #b3261e; }
+
+@media (max-width: 900px) {
+    /* Dưới 900px không đủ chỗ cho hai cột: xếp dọc, và bỏ min-width để hộp
+       thoại co theo màn hình thay vì tràn ngang. */
+    /* Cùng độ ưu tiên với quy tắc gốc ở trên để ghi đè được. */
+    .modal-box.modal-box-xl { min-width: 0; max-height: 92vh; }
+    .editor-layout { grid-template-columns: 1fr; }
+    .editor-preview { position: static; }
+    .modal-header, .modal-footer { padding: 14px 16px; }
+    .modal-body { padding: 16px; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Business Summary                                                    */
+/* ------------------------------------------------------------------ */
+
+.summary-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.summary-row {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 4px 20px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.summary-row:last-child { border-bottom: none; }
+
+.summary-label {
+    grid-row: span 2;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    padding-top: 3px;
+}
+
+.summary-text {
+    font-size: 1rem;
+    color: var(--text-color);
+    line-height: 1.5;
+}
+
+.summary-arrow { font-size: 0.82rem; }
+.summary-up { color: #1b6b3a; }
+.summary-down { color: #b3261e; }
+.summary-flat { color: var(--text-muted); }
+
+.summary-value {
+    font-weight: 700;
+    margin-left: 6px;
+}
+
+.summary-detail {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+@media (max-width: 640px) {
+    .summary-row { grid-template-columns: 1fr; }
+    .summary-label { grid-row: auto; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Membership Insights                                                 */
+/* ------------------------------------------------------------------ */
+
+.insight-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.insight-card {
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.insight-card-muted { opacity: 0.6; }
+
+.insight-label {
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    font-weight: 700;
+}
+
+.insight-subject {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-color);
+}
+
+.insight-value {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--primary-color, #c5a059);
+}
+
+.insight-detail {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+/* ------------------------------------------------------------------ */
+/* Recent Activities - dòng thời gian                                  */
+/* ------------------------------------------------------------------ */
+
+.timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.timeline-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.timeline-item:last-child { border-bottom: none; }
+
+.timeline-icon {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(90, 100, 114, 0.12);
+    color: var(--text-muted);
+    font-size: 0.82rem;
+}
+
+.timeline-created .timeline-icon,
+.timeline-upgrade .timeline-icon { background: rgba(27, 107, 58, 0.14); color: #1b6b3a; }
+.timeline-renewal .timeline-icon { background: rgba(197, 160, 89, 0.18); color: #8a6d2f; }
+.timeline-cancellation .timeline-icon,
+.timeline-downgrade .timeline-icon { background: rgba(179, 38, 30, 0.12); color: #b3261e; }
+
+.timeline-body { flex: 1; min-width: 0; }
+
+.timeline-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.timeline-time {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.timeline-chip {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+}
+
+.timeline-meta {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+.timeline-link {
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ */
+/* Quick Actions                                                       */
+/* ------------------------------------------------------------------ */
+
+.quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.quick-actions > * {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Trạng thái subscription (bảng + member detail)                      */
+/* ------------------------------------------------------------------ */
+
+.sub-status {
+    display: inline-block;
+    padding: 2px 10px;
+    border: 1px solid;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.sub-status-active { border-color: #1b6b3a; color: #1b6b3a; }
+.sub-status-pending { border-color: #a86f00; color: #a86f00; }
+.sub-status-past_due { border-color: #b3261e; color: #b3261e; }
+.sub-status-cancelled { border-color: var(--text-muted); color: var(--text-muted); }
+.sub-status-expired { border-color: var(--text-muted); color: var(--text-muted); }
+
+/* ------------------------------------------------------------------ */
+/* Menu hành động (Subscription Management)                            */
+/* ------------------------------------------------------------------ */
+
+.sub-action-menu {
+    position: absolute;
+    z-index: 999;
+    background: var(--white);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+    display: flex;
+    flex-direction: column;
+    min-width: 200px;
+    overflow: hidden;
+}
+
+.sub-action-menu button {
+    background: none;
+    border: none;
+    text-align: left;
+    padding: 10px 16px;
+    font-size: 0.88rem;
+    color: var(--text-color);
+    cursor: pointer;
+}
+
+.sub-action-menu button:hover:not(:disabled) {
+    background: rgba(197, 160, 89, 0.12);
+}
+
+.sub-action-menu button:disabled {
+    color: var(--text-muted);
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.sub-action-menu .sub-action-danger {
+    color: #b3261e;
+    border-top: 1px solid var(--border-color);
+}
+
+/* ------------------------------------------------------------------ */
+/* Modal (đổi gói / lịch sử giao dịch)                                  */
+/* ------------------------------------------------------------------ */
+
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    padding: 16px;
+}
+
+/* BẮT BUỘC phải có, không được xoá.
+   `display: flex` ở trên là CSS của tác giả nên nó ĐÈ LÊN quy tắc mặc định
+   [hidden] { display: none } của trình duyệt. Thiếu dòng này, thuộc tính
+   `hidden` mất tác dụng hoàn toàn: lớp phủ hiện ngay từ lúc tải trang, che kín
+   màn hình ở z-index 9999, và mọi lệnh đóng (el.hidden = true) đều vô hiệu. */
+.modal-overlay[hidden] {
+    display: none;
+}
+
+.modal-box {
+    background: var(--white);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 480px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+    max-height: 85vh;
+    overflow-y: auto;
+}
+
+.modal-box-wide {
+    max-width: 760px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Member Detail - lưới thông tin chỉ đọc                              */
+/* ------------------------------------------------------------------ */
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+}
+
+.detail-label {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 2px;
+}
+
+.detail-value {
+    display: block;
+    font-size: 0.95rem;
+    color: var(--text-color);
+    font-weight: 600;
+    word-break: break-word;
+}
+
+.text-mono {
+    font-family: 'Courier New', Courier, monospace;
+}

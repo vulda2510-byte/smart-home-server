@@ -12,6 +12,22 @@ module.exports = (sequelize, DataTypes) => {
         otherKey: 'recipe_id',
         as: 'recipes'
       });
+
+      // Tips dùng CHUNG bảng categories với Recipes - chỉ khác bảng nối.
+      Category.belongsToMany(models.Tip, {
+        through: models.TipCategory,
+        foreignKey: 'category_id',
+        otherKey: 'tip_id',
+        as: 'tips'
+      });
+
+      // Contests cũng dùng CHUNG bảng categories - chỉ khác bảng nối.
+      Category.belongsToMany(models.Contest, {
+        through: models.ContestCategory,
+        foreignKey: 'category_id',
+        otherKey: 'contest_id',
+        as: 'contests'
+      });
     }
   }
   Category.init({

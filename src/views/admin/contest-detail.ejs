@@ -1,0 +1,319 @@
+<!-- admin.css đã được style.css @import sẵn nên không link lại ở đây. -->
+
+<%
+    const c = locals.contest || {};
+    const s = locals.stats || {};
+    const o = locals.owner || null;
+
+    const longDate = value => value
+        ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+        : 'Not set';
+%>
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title"><%= c.title %></h1>
+                <p class="page-subtitle">Contest administration</p>
+            </div>
+            <a href="/admin/contests" class="btn-gold-outline">← Back to Contest Management</a>
+        </div>
+
+        <!-- Bốn trạng thái hiện tại, đúng yêu cầu Task 4 -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-toggle-on"></i> Current State</h3>
+            <div class="info-grid">
+                <div class="info-row">
+                    <span class="info-label">Publish status</span>
+                    <span class="info-value">
+                        <% if (c.isDraft) { %>
+                            <span class="contest-badge contest-badge-draft">draft</span>
+                        <% } else { %>
+                            <span class="contest-badge contest-badge-approved">published</span>
+                        <% } %>
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Moderation status</span>
+                    <span class="info-value">
+                        <% if (c.is_banned) { %>
+                            <span class="contest-badge contest-badge-rejected">banned</span>
+                        <% } else { %>
+                            <span class="contest-badge contest-badge-approved">clear</span>
+                        <% } %>
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Feature status</span>
+                    <span class="info-value">
+                        <% if (c.is_featured) { %>
+                            <span class="contest-badge contest-badge-featured">featured</span>
+                        <% } else { %>
+                            <span class="contest-badge contest-badge-upcoming">not featured</span>
+                        <% } %>
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Ban status</span>
+                    <span class="info-value">
+                        <% if (c.is_banned) { %>
+                            <%= c.ban_reason || 'Locked — no reason recorded.' %>
+                        <% } else { %>
+                            Not locked
+                        <% } %>
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Contest stage</span>
+                    <span class="info-value">
+                        <span class="contest-badge contest-badge-<%= c.status %>"><%= c.status %></span>
+                        <% if (c.isClosingSoon && !c.isDraft) { %>
+                            <span class="contest-badge contest-badge-closing">closing soon</span>
+                        <% } %>
+                    </span>
+                </div>
+            </div>
+
+            <div class="card-actions">
+                <a href="/contests/detail/<%= c.id %>" class="btn-gold-outline">View public page</a>
+                <a href="/contests/<%= c.id %>/edit" class="btn-gold-outline">Edit contest</a>
+                <a href="/admin/contest-entries" class="btn-gold-outline">Manage all entries</a>
+            </div>
+        </div>
+
+        <!-- Chủ cuộc thi -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-regular fa-user"></i> Owner</h3>
+            <% if (!o) { %>
+                <div class="empty-state">
+                    <i class="fa-regular fa-user empty-state-icon"></i>
+                    <p class="empty-state-title">No owner on record</p>
+                    <p class="empty-state-text">This contest has no author_id set.</p>
+                </div>
+            <% } else { %>
+                <div class="info-grid">
+                    <div class="info-row">
+                        <span class="info-label">Username</span>
+                        <span class="info-value">@<%= o.username %></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Email</span>
+                        <span class="info-value"><%= o.email %></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Role</span>
+                        <span class="info-value text-gold"><%= (o.role || 'free').toUpperCase() %></span>
+                    </div>
+                </div>
+            <% } %>
+        </div>
+
+        <!-- Số liệu: dùng lại contestService.buildEntryStats của Sprint 3 -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-chart-simple"></i> Statistics</h3>
+            <div class="stats-row">
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= s.views || 0 %></span>
+                    <span class="stat-card-label">Views</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= s.entries || 0 %></span>
+                    <span class="stat-card-label">Entries</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= s.participants || 0 %></span>
+                    <span class="stat-card-label">Participants</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= s.approved || 0 %></span>
+                    <span class="stat-card-label">Approved</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= s.pending || 0 %></span>
+                    <span class="stat-card-label">Pending</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= s.rejected || 0 %></span>
+                    <span class="stat-card-label">Rejected</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= s.hasWinner ? 'Yes' : 'No' %></span>
+                    <span class="stat-card-label">Winner selected</span>
+                </div>
+            </div>
+            <p class="text-muted text-sm" style="margin: 14px 0 0;">
+                Runs <%= longDate(c.start_date) %> → <%= longDate(c.end_date) %>
+                &nbsp;•&nbsp; <%= c.type %> · <%= c.scale %><%= c.location ? ' · ' + c.location : '' %>
+            </p>
+        </div>
+
+        <!-- =========================================================
+             Chấm giải (Sprint 5)
+             Chỉ mở khi cuộc thi ĐÃ XUẤT BẢN và ĐÃ ĐÓNG - đúng điều kiện mà
+             contestService.assertContestJudgeable chặn ở server.
+        ========================================================== -->
+        <%
+            const judgeable = !c.isDraft && c.status === 'closed';
+        %>
+        <div class="content-card mb-24" id="adminJudgePanel" data-contest-id="<%= c.id %>">
+            <h3 class="card-title">
+                <i class="fa-solid fa-trophy"></i> Winners
+                <span class="sub-tab-count"><%= winnerCount %></span>
+            </h3>
+
+            <div class="info-grid mb-24">
+                <div class="info-row">
+                    <span class="info-label">Has winner</span>
+                    <span class="info-value"><%= winnerCount > 0 ? 'Yes' : 'No' %></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Winner count</span>
+                    <span class="info-value"><%= winnerCount %> of <%= winnerRanks.length %></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Winner status</span>
+                    <span class="info-value">
+                        <% if (winnerStatus === 'complete') { %>
+                            <span class="contest-badge contest-badge-approved">complete</span>
+                        <% } else if (winnerStatus === 'partial') { %>
+                            <span class="contest-badge contest-badge-pending">partial</span>
+                        <% } else { %>
+                            <span class="contest-badge contest-badge-upcoming">none</span>
+                        <% } %>
+                    </span>
+                </div>
+            </div>
+
+            <% if (!judgeable) { %>
+                <div class="empty-state">
+                    <i class="fa-regular fa-hourglass empty-state-icon"></i>
+                    <p class="empty-state-title">Judging is not open yet</p>
+                    <p class="empty-state-text">
+                        A contest can only be judged once it is published and closed.
+                        This one is <%= c.isDraft ? 'a draft' : c.status %>.
+                    </p>
+                </div>
+            <% } else if (approvedEntries.length === 0) { %>
+                <div class="empty-state">
+                    <i class="fa-regular fa-file-lines empty-state-icon"></i>
+                    <p class="empty-state-title">No approved entries to award</p>
+                    <p class="empty-state-text">
+                        Approve at least one entry before selecting winners.
+                    </p>
+                </div>
+            <% } else { %>
+                <% winnerRanks.forEach(rank => {
+                       const current = (winners || []).find(w => w.rank === rank);
+                %>
+                    <div class="admin-judge-row" data-rank="<%= rank %>">
+                        <span class="admin-judge-rank">
+                            <span class="contest-badge contest-badge-rank-<%= rank %>">
+                                <%= rank === 1 ? 'Champion' : (rank === 2 ? 'Runner-up' : 'Third place') %>
+                            </span>
+                        </span>
+
+                        <span class="admin-judge-pick">
+                            <select class="select-tier judge-submission" aria-label="Winning entry for rank <%= rank %>">
+                                <option value="">— no winner —</option>
+                                <% approvedEntries.forEach(e => { %>
+                                    <option value="<%= e.id %>"
+                                        <%= current && current.submission && current.submission.id === e.id ? 'selected' : '' %>>
+                                        <%= e.title %> — @<%= e.user ? e.user.username : 'unknown' %>
+                                    </option>
+                                <% }) %>
+                            </select>
+                        </span>
+
+                        <span class="admin-judge-pick">
+                            <input type="text" class="form-input judge-prize" placeholder="Prize (optional)"
+                                   value="<%= current && current.prize ? current.prize : '' %>">
+                        </span>
+
+                        <span class="admin-judge-actions">
+                            <button type="button" class="btn-gold-outline judge-save">Save</button>
+                            <button type="button" class="btn-danger-outline judge-remove"
+                                    <%= current ? '' : 'disabled' %>>Remove</button>
+                            <button type="button" class="btn-gold-outline judge-preview-announcement"
+                                    <%= current ? '' : 'disabled' %>>Preview Announcement</button>
+                        </span>
+                    </div>
+
+                    <!-- Sprint 5 completion pass: xem trước Contest Winner Announcement
+                         của đúng hạng này. Rỗng và ẩn cho tới khi bấm "Preview Announcement" -
+                         không gọi /announcement ngay khi tải trang cho từng hạng. -->
+                    <div class="admin-judge-announcement-panel" data-rank="<%= rank %>" hidden>
+                        <div class="admin-judge-announcement-body"></div>
+                        <label class="admin-bulk-check" style="margin: 10px 0;">
+                            <input type="checkbox" class="judge-send-email">
+                            <span>Also send by email (only if you enable this)</span>
+                        </label>
+                        <div class="admin-judge-actions">
+                            <button type="button" class="btn-gold-solid judge-publish-announcement">
+                                Publish Announcement
+                            </button>
+                        </div>
+                    </div>
+                <% }) %>
+
+                <p class="text-muted text-sm" style="margin-top: 14px;">
+                    Only approved entries appear here. One entry cannot hold two ranks;
+                    saving a rank that is already taken replaces the previous winner.
+                    Selecting or replacing a winner prepares a Contest Winner Announcement -
+                    it is not sent until you preview it and click Publish.
+                </p>
+            <% } %>
+        </div>
+
+        <!-- Bài dự thi: danh sách do contestSubmissionService.findAllForAdmin dựng -->
+        <div class="content-card">
+            <h3 class="card-title">
+                <i class="fa-regular fa-file-lines"></i> Entries
+                <span class="sub-tab-count"><%= entryTotal %></span>
+            </h3>
+
+            <% if (!entries || entries.length === 0) { %>
+                <div class="empty-state">
+                    <i class="fa-regular fa-file-lines empty-state-icon"></i>
+                    <p class="empty-state-title">No entries yet</p>
+                    <p class="empty-state-text">Entries submitted to this contest will appear here.</p>
+                </div>
+            <% } else { %>
+                <% entries.forEach(e => { %>
+                    <div class="admin-recipe-row">
+                        <div class="admin-recipe-head">
+                            <div>
+                                <h4 class="admin-recipe-title">
+                                    <a href="/contests/entries/detail/<%= e.id %>"><%= e.title %></a>
+                                </h4>
+                                <p class="admin-recipe-meta">
+                                    by @<%= e.user ? e.user.username : 'unknown' %>
+                                    <% if (e.created_at) { %>
+                                        &nbsp;•&nbsp; <%= longDate(e.created_at) %>
+                                    <% } %>
+                                </p>
+                            </div>
+                            <div class="admin-recipe-flags">
+                                <span class="contest-badge contest-badge-<%= e.status %>"><%= e.status %></span>
+                            </div>
+                        </div>
+                    </div>
+                <% }) %>
+                <% if (entryTotal > entries.length) { %>
+                    <p class="text-muted text-sm" style="margin-top: 14px;">
+                        Showing the first <%= entries.length %> of <%= entryTotal %>.
+                        <a href="/admin/contest-entries" class="text-link">Open Contest Entries</a> to see them all.
+                    </p>
+                <% } %>
+            <% } %>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/admin-contest-winners.js"></script>

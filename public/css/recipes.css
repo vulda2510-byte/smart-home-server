@@ -1,23 +1,412 @@
 /* public/css/recipes.css */
 
+/* =========================================
+   1. PAGE LAYOUT & HEADER
+========================================= */
 .recipes-page {
     padding-bottom: 80px;
 }
+
+
 
 .recipes-header {
     margin-bottom: 30px;
 }
 
+.recipes-page .section-title {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 3.4vw, 2.9rem);
+    font-weight: 700;
+    text-transform: none;
+    letter-spacing: 0.3px;
+    line-height: 1.15;
+    color: var(--text-color);
+    margin-bottom: var(--space-4);
+}
+
+/* Gạch vàng ngắn dưới tiêu đề - dấu hiệu nhận biết của mục, thay cho các
+   đường kẻ ngang chạy hết bề rộng trang trước đây. */
+.recipes-page .section-title::after {
+    content: '';
+    display: block;
+    width: 52px;
+    height: 2px;
+    background: var(--gold);
+    margin: var(--space-4) auto 0;
+}
+
+.recipes-page .section-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: var(--gold-strong);
+    margin-bottom: var(--space-3);
+}
+
+/* Đoạn dẫn dưới tiêu đề. Thay cho style="max-width:600px;margin:0 auto"
+   viết thẳng trong EJS. */
+.recipes-page .section-lead {
+    max-width: 62ch;
+    margin: 0 auto;
+    font-size: 1.02rem;
+    line-height: 1.8;
+}
+
+.recipes-page .recipes-header { margin-bottom: var(--space-7); }
+
+/* Mục Cooking Tips: tách khỏi phần Recipes bằng khoảng trắng và một đường
+   kẻ mảnh, để nó đọc ra như một khối nội dung riêng. */
+.tips-section-head {
+    margin-top: var(--space-9);
+    padding-top: var(--space-8);
+    border-top: 2px solid var(--border-color);
+}
+
+/* =========================================================
+   BỘ LỌC & Ô TÌM KIẾM (mục 7.1 + 7.2)
+   ========================================================= */
+/* Không còn đường kẻ chân của cả khối: mỗi ô đã tự có đường kẻ riêng, thêm
+   một đường nữa bên dưới thành hai lớp kẻ chồng nhau. */
+.filters-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-8);
+}
+
+.filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0; /* cho phép co lại trong flex, nếu không sẽ nong trang ra */
+}
+
+.filter-field-search { width: 100%; }
+
+.filter-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+}
+
+/* Ô tìm kiếm: kính lúp đặt chồng lên bên trái, ô nhập chừa padding-left
+   đủ rộng để chữ không đè lên biểu tượng. */
+.search-affordance {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.search-icon-svg {
+    position: absolute;
+    left: 22px; /* khớp với padding-left 56px của ô nhập */
+    color: var(--text-muted);
+    pointer-events: none; /* bấm vào biểu tượng vẫn focus được vào ô nhập */
+    transition: color var(--t-base) var(--ease);
+}
+
+.search-affordance:focus-within .search-icon-svg { color: var(--gold-strong); }
+
+.search-affordance:focus-within .search-icon-svg { color: var(--gold-strong); }
+
+/* Ba loại ô điều khiển (tìm kiếm, nút danh mục, ô chọn) dùng CHUNG một kiểu:
+   khung viền 1px khép kín, bo góc nhẹ, nền trắng, chữ đen.
+
+   Lần trước thử kiểu chỉ-kẻ-chân (bỏ khung, chỉ còn một gạch dưới) thì ô
+   tìm kiếm đọc ra thành "một sợi chỉ" chứ không ra một thành phần bấm được -
+   nên quay lại dạng có khung, nhưng làm cho tử tế: cao thoáng, đệm trong
+   rộng, bo góc, và có trạng thái hover/focus rõ ràng. Đây không phải quay
+   về mặc định của trình duyệt: ô chọn vẫn tắt appearance và tự vẽ mũi tên.
+
+   MÀU VIỀN: dùng #8A8A8A chứ KHÔNG dùng --border-color (#E5E5E5). #E5E5E5
+   trên nền trắng chỉ đạt ~1.3:1, trong khi WCAG 2.1 SC 1.4.11 đòi tối thiểu
+   3:1 cho đường viền của thành phần giao diện; #8A8A8A đạt ~3.5:1. Vẫn là
+   xám trung tính, không thêm màu mới ngoài đen/trắng/vàng. */
+.recipes-page .search-premium,
+.recipes-page .select-premium,
+.recipes-page .category-dropdown-btn {
+    width: 100%;
+    height: 56px;
+    border: 1px solid #8A8A8A;
+    border-radius: 10px;
+    background-color: var(--white);
+    font-size: 1rem;
+    color: var(--text-color);
+    box-shadow: none;
+    transition: border-color var(--t-base) var(--ease),
+                box-shadow var(--t-base) var(--ease);
+}
+
+/* Ô tìm kiếm là hành động chính của trang nên cao hơn và chữ to hơn hai ô lọc. */
+.recipes-page .search-premium {
+    height: 64px;
+    font-size: 1.08rem;
+    padding: 0 24px 0 56px; /* chừa chỗ cho kính lúp bên trái */
+}
+
+.recipes-page .search-premium::placeholder {
+    color: var(--text-muted);
+    font-size: 1rem;
+}
+
+.recipes-page .select-premium,
+.recipes-page .category-dropdown-btn {
+    padding: 0 44px 0 18px; /* chừa chỗ cho mũi tên bên phải */
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+}
+
+/* Ô chọn của trình duyệt tự vẽ mũi tên và nền riêng - tắt appearance rồi tự
+   vẽ lại mũi tên bằng ảnh nền SVG (mã hoá inline, không thêm tệp, không gọi
+   mạng) để ba ô trông giống hệt nhau trên mọi trình duyệt. */
+.recipes-page .select-premium,
+.recipes-page .category-dropdown-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%23111111' stroke-width='1.6'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 18px center;
+}
+
+.recipes-page .search-premium:hover,
+.recipes-page .select-premium:hover,
+.recipes-page .category-dropdown-btn:hover {
+    border-color: var(--text-color);
+}
+
+/* Focus: viền chuyển vàng + một vòng vàng rất nhạt bao ngoài. Dùng
+   box-shadow chứ không tăng border-width, vì tăng border-width sẽ làm ô
+   nhích 1px mỗi lần focus. */
+.recipes-page .search-premium:focus,
+.recipes-page .select-premium:focus,
+.recipes-page .category-dropdown-btn:focus-visible {
+    outline: none;
+    border-color: var(--gold-strong);
+    box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.22);
+}
+
+/* Hàng ba ô lọc. Lưới thay cho flex để ba ô luôn bằng nhau. */
+.filter-controls-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-5);
+    align-items: end;
+}
+
+/* Nhãn nhóm "Filters" đứng trên hàng ba ô lọc, cùng cỡ với nhãn "Search"
+   phía trên để hai nhóm đọc ra là hai bậc ngang nhau.
+
+   TÊN CLASS phải là .recipes-filter-group chứ KHÔNG được đặt là
+   .filter-group: contest-list.css (dòng 62-77) đã dùng .filter-group cho
+   trang danh sách Contest, kèm `.filter-group input, .filter-group select {
+   background: #ffffff !important; border: 1px solid #000000 !important; }`.
+   Vì có !important nên bọc ba ô lọc bằng .filter-group sẽ xoá mất mũi tên
+   SVG (background shorthand đặt background-image về none) và ép viền đen -
+   đã đo thấy đúng như vậy trước khi đổi tên. */
+.recipes-filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.recipes-filter-group-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+}
+
+/* Nhãn của từng ô nằm trong nhóm thì lùi xuống một bậc về sắc độ, để mắt
+   đọc "Filters" trước rồi mới tới Category/Difficulty/Sort by. */
+.filter-controls-row .filter-label {
+    font-size: 0.68rem;
+    letter-spacing: 1.5px;
+}
+
+/* Nút danh mục dùng CÙNG mũi tên SVG với hai ô chọn bên cạnh. Ký tự "▾" mà
+   markup đang dùng hiển thị khác nhau tuỳ phông chữ của từng máy - trên
+   Windows nó ra một chấm nhỏ, lệch hẳn so với mũi tên của hai ô kia. Ẩn ký
+   tự đi (giữ nguyên trong markup để không đụng vào EJS/JS) và vẽ lại bằng
+   ảnh nền y hệt .select-premium. */
+.recipes-page .category-dropdown-btn .arrow {
+    visibility: hidden;
+    width: 0;
+}
+
+.recipes-page .category-dropdown-btn {
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%23111111' stroke-width='1.6'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 4px center;
+    padding-right: 26px;
+}
+
 /* =========================================
-   PREMIUM FILTERS & SEARCH
+   2. BANNER YÊU CẦU ĐĂNG NHẬP
+========================================= */
+/* Sprint G Phần 1: bỏ hẳn viền và bóng đổ.
+   Khối này mang class .card nên thừa hưởng `border: 1px solid` và (từ sprint
+   này) cả bóng đổ khi rê chuột - nhưng nó KHÔNG phải một thẻ bấm được, nó là
+   một dải thông báo. Nay chỉ còn nền xám rất nhạt để tách khỏi nền trắng. */
+.recipes-upgrade-banner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: var(--space-6) var(--space-5);
+    background-color: var(--bg-alt);
+    border: none;
+    box-shadow: none;
+    /* Khung to cố định, không có hiệu ứng di chuyển hay transition */
+    transition: none !important;
+    transform: none !important;
+}
+
+/* Vô hiệu hóa hoàn toàn hiệu ứng hover trên khung banner to */
+.recipes-upgrade-banner:hover {
+    transform: none !important;
+    box-shadow: none !important;
+    border: none !important;
+}
+
+.recipes-upgrade-banner .upgrade-banner-text {
+    margin: 0 0 5px 0;
+    text-align: center;
+}
+
+.recipes-upgrade-banner .upgrade-banner-buttons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    width: 100%;
+    max-width: 420px; /* Khung cố định cho 2 nút căn giữa */
+    margin: 0 auto;
+}
+
+/* Chỉ cho phép nút hover và nảy nhẹ */
+.recipes-upgrade-banner .upgrade-banner-buttons .btn {
+    flex: 1; /* Chia đều 1 trái 1 phải */
+    text-align: center;
+    white-space: nowrap;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+.recipes-upgrade-banner .upgrade-banner-buttons .btn-outline:hover {
+    background-color: var(--primary-color); /* Hoặc đổi sang mã màu bạn muốn, ví dụ: #000 */
+    color: var(--white);
+    border-color: var(--primary-color);
+}
+.recipes-upgrade-banner .upgrade-banner-buttons .btn:hover {
+    transform: translateY(-2px); /* Di chuyển rất nhẹ, không bị đẩy xa */
+    box-shadow: 0 4px 10px;
+}
+.recipes-upgrade-banner .upgrade-banner-buttons .btn-primary:hover {
+    background-color: var(--primary-color); /* Hoặc đổi sang mã màu bạn muốn, ví dụ: #000 */
+    color: var(--white);
+    border-color: var(--primary-color);
+}
+/* =========================================
+   3. CATEGORY TAG DROPDOWN OVERLAY (CHÈN LÊN, KHÔNG ĐẨY LAYOUT)
+========================================= */
+.category-dropdown-wrapper {
+    position: relative;
+    display: inline-block;
+    z-index: 100; /* Nổi trên các thành phần khác */
+}
+
+.category-dropdown-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    background-color: var(--white);
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    min-width: 180px;
+    transition: border-color 0.3s ease;
+}
+
+.category-dropdown-btn:hover {
+    border-color: var(--primary-color);
+}
+
+.category-dropdown-btn .arrow {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+}
+
+/* Menu Dropdown hiển thị dạng Overlay (position: absolute) */
+.category-dropdown-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 5px;
+    background-color: var(--white);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+    padding: 8px;
+    display: none; /* Ẩn mặc định */
+    flex-direction: column;
+    gap: 4px;
+    min-width: 200px;
+    max-height: 260px;
+    overflow-y: auto;
+    z-index: 1000; /* Chèn lên các phần bên dưới */
+}
+
+/* Mở menu khi Hover hoặc Focus vào nút */
+.category-dropdown-wrapper:hover .category-dropdown-menu,
+.category-dropdown-wrapper:focus-within .category-dropdown-menu {
+    display: flex;
+}
+
+/* Item trong Dropdown */
+.category-dropdown-menu .category-pill,
+.category-dropdown-menu .tip-category-pill {
+    width: 100%;
+    text-align: left;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-color);
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.category-dropdown-menu .category-pill:hover,
+.category-dropdown-menu .tip-category-pill:hover {
+    background-color: var(--bg-alt);
+    color: var(--primary-color);
+}
+
+.category-dropdown-menu .category-pill.active,
+.category-dropdown-menu .tip-category-pill.active {
+    background-color: var(--primary-color);
+    color: var(--white);
+}
+
+/* =========================================
+   4. PREMIUM FILTERS & SEARCH
 ========================================= */
 .recipes-filters-premium {
     display: flex;
     flex-direction: column;
     gap: 15px;
-    background: var(--bg-color);
+    background: #FAFAFA;
+    padding: 20px;
+    border: #323232;
+    border-style: calc();
+    border-radius: 10px;
 }
-
 .filter-search-bar {
     width: 100%;
 }
@@ -52,13 +441,15 @@
     cursor: pointer;
     transition: all 0.3s ease;
 }
-.select-premium:hover, .select-premium:focus {
+
+.select-premium:hover,
+.select-premium:focus {
     border-color: var(--primary-color);
     outline: none;
 }
 
 /* =========================================
-   RECIPE GRID & CARDS
+   5. RECIPE GRID & CARDS
 ========================================= */
 .recipes-grid {
     display: grid;
@@ -78,7 +469,7 @@
 
 .recipe-card:hover {
     transform: translateY(-8px);
-    box-shadow: 0 12px 24px rgba(0,0,0,0.06);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.06);
 }
 
 .recipe-card .card-img {
@@ -145,8 +536,397 @@
     color: var(--black);
 }
 
-/* Căn chỉnh phân trang */
+/* =========================================
+   6. PAGINATION
+========================================= */
 .pagination {
     list-style: none;
     gap: 8px;
+}
+
+/* =========================================================
+   7. SPRINT G PHẦN 1 - THẺ CÔNG THỨC & RESPONSIVE
+   ========================================================= */
+
+/* --- 7.1 Thẻ ---------------------------------------------------------- */
+.recipe-card {
+    box-shadow: none;
+    transition: transform var(--t-base) var(--ease),
+                box-shadow var(--t-base) var(--ease),
+                border-color var(--t-base) var(--ease);
+}
+
+.recipe-card:hover {
+    /* Nhấc 4px thay vì 8px: 8px là mức mắt đọc ra thành "thẻ nhảy". */
+    transform: translateY(-4px);
+    border-color: var(--gold);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.09);
+}
+
+/* Tỷ lệ ảnh 4:3 thay cho chiều cao cố định 240px: cùng một tỷ lệ ở mọi khổ
+   màn hình nên hàng thẻ luôn đều nhau, không phải chỉnh lại theo breakpoint. */
+.recipe-card .card-img {
+    height: auto;
+    aspect-ratio: 4 / 3;
+}
+
+.recipe-card .card-img img {
+    transition: transform 320ms var(--ease);
+}
+
+.recipe-card:hover .card-img img { transform: scale(1.03); }
+
+/* Tiêu đề: chữ serif, đen ở trạng thái thường -> vàng khi rê chuột.
+   Trước đây luôn là #C5A059 trên nền trắng (2.46:1 - dưới cả ngưỡng chữ lớn). */
+.recipe-card h3 {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    line-height: 1.3;
+    color: var(--text-color);
+    margin-bottom: var(--space-3);
+    transition: color var(--t-base) var(--ease);
+}
+
+.recipe-card:hover h3 { color: var(--gold-strong); }
+
+.recipe-card p {
+    line-height: 1.7;
+}
+
+/* Dòng thông tin phụ luôn nằm sát đáy phần thân thẻ. */
+.recipe-card .recipe-meta {
+    margin-top: auto;
+    padding-top: var(--space-4);
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+/* Chân thẻ: nhãn danh mục + liên kết. Nền trắng thay cho xám để thẻ đọc ra
+   như một khối liền mạch. */
+.recipe-card .card-footer {
+    background-color: var(--white);
+    padding: var(--space-4) 25px;
+}
+
+.recipe-card .category-label {
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+}
+
+.recipe-card .card-footer .text-link {
+    border-bottom-color: transparent;
+    color: var(--text-color);
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.recipe-card:hover .card-footer .text-link,
+.recipe-card .card-footer .text-link:hover {
+    color: var(--gold-strong);
+    border-bottom-color: var(--gold-strong);
+}
+
+/* --- 7.2 RESPONSIVE ---------------------------------------------------
+   LỖI CÓ SẴN, MỨC NGHIÊM TRỌNG: .recipes-grid khoá cứng ba cột và KHÔNG hề
+   có một điểm ngắt nào. Đo trên trình duyệt thật: ở khổ 390px và 768px,
+   trang /recipes rộng 870px - tức là tràn ngang hơn gấp đôi bề rộng màn
+   hình điện thoại, header và footer chỉ rộng 390px nên toàn trang lệch hẳn.
+   tips.css đã tự xử lý phần của nó qua class phụ .tips-grid từ trước và có
+   ghi chú đúng nguyên nhân ("`.recipes-grid` không khai báo breakpoint
+   nào"), nhưng bản thân .recipes-grid thì chưa ai sửa.
+
+   Sửa tại .recipes-grid vì đây là lưới của CHÍNH module Recipes. Ba nơi
+   khác dùng lại lưới này (contest-detail, contests-list qua .contests-grid;
+   dashboard.ejs) đều đã có class phụ riêng để tự chỉnh, nên chúng chỉ được
+   lợi: từ ba cột chen chúc thành một cột đọc được trên điện thoại.
+   -------------------------------------------------------------------- */
+/* =========================================================
+   8. SPRINT G PHẦN 1 - FORM TẠO/SỬA CÔNG THỨC (mục 8)
+
+   Chỉ đổi cách trình bày. Không đổi một id, name, thuộc tính hay quy tắc
+   kiểm tra dữ liệu nào - recipe-form.js đọc các phần tử theo id và các
+   class .ingredient-row/.step-row/.image-row do chính nó sinh ra.
+   ========================================================= */
+/* Bộ chọn hai lớp .container.recipe-form-page (0,2,0) là bắt buộc, không phải
+   thừa: contests.css dòng 14 khai báo lại `.container` dùng chung với
+   max-width 1200px và `padding: 0 20px`, mà style.css nạp contests.css (dòng
+   12) SAU recipes.css (dòng 9). Đây là lỗi rò rỉ CSS toàn cục thứ ba cùng
+   kiểu với .section-title và .btn - một tệp của riêng module Contest đang
+   quyết định bề ngang khung nội dung của MỌI trang trong site (1200px thay
+   vì 1440px như layout.css định nghĩa). Không sửa ở tệp gốc vì module Contest
+   nằm ngoài phạm vi Phần 1; lỗi được ghi lại trong báo cáo. */
+.container.recipe-form-page {
+    padding-bottom: var(--space-9);
+    /* Bó bề ngang form lại: ô nhập dài hết cả khung thì mắt phải quét quá xa
+       giữa nhãn và nội dung. */
+    max-width: 980px;
+}
+
+/* Giành lại tiêu đề trang khỏi .section-title toàn cục (0.86rem xám) - xem
+   ghi chú đầy đủ ở đầu tệp này. */
+.recipe-form-page .recipes-header .section-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.9rem, 3vw, 2.5rem);
+    font-weight: 700;
+    text-transform: none;
+    letter-spacing: 0.3px;
+    color: var(--text-color);
+    margin-bottom: var(--space-4);
+}
+
+/* Tiêu đề từng nhóm trong form. Trong EJS chúng có style="font-size:1.4rem"
+   viết thẳng trong thẻ nên CSS không đổi được cỡ chữ; ở đây chỉ chỉnh những
+   thuộc tính còn lại (màu, khoảng cách, đường kẻ phân nhóm). */
+.recipe-form-page .card .section-title {
+    color: var(--text-color);
+    letter-spacing: 1.5px;
+    margin-bottom: var(--space-5);
+    padding-bottom: var(--space-4);
+    position: relative;
+}
+
+/* Gạch vàng ngắn cố định thay cho border-bottom chạy hết bề ngang: ba trong
+   sáu tiêu đề nhóm nằm trong .flex-between (cạnh nút "+ Add ..."), nên chúng
+   là flex item và chỉ rộng bằng chữ - dùng border-bottom thì ba cái đó có
+   gạch ngắn còn ba cái kia gạch dài hết thẻ, trông như lỗi. */
+.recipe-form-page .card .section-title::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 40px;
+    height: 2px;
+    background: var(--gold);
+}
+
+/* Khối nhóm: viền mảnh vuông vức thay cho thẻ bo góc. */
+.recipe-form-page .card {
+    display: block; /* .card mặc định là flex column - không hợp với form */
+    background-color: var(--white);
+    border: 1px solid var(--border-color);
+    padding: var(--space-6);
+}
+
+.recipe-form-page .card:hover {
+    /* Form không phải thẻ bấm được - bỏ hiệu ứng nhấc lên khi rê chuột. */
+    transform: none;
+    box-shadow: none;
+    border-color: var(--border-color);
+}
+
+.recipe-form-page .form-label,
+.recipe-form-page .admin-field-label {
+    display: block;
+    font-size: 0.72rem;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    margin-bottom: var(--space-2);
+}
+
+/* Ô nhập: vuông vức, nền trắng, viền mảnh - đồng bộ với ô tìm kiếm ở trang
+   danh sách. login.css khai báo .form-input cho toàn site với bo góc 6px,
+   nền xám và vầng sáng focus màu #d4af37 (một sắc vàng thứ tư không có
+   trong bảng màu dự án); ở đây thay bằng --gold-strong đã có sẵn. */
+.recipe-form-page .form-input {
+    border: 1px solid var(--border-color);
+    border-radius: 0;
+    background-color: var(--white);
+    padding: 13px 16px;
+    transition: border-color var(--t-base) var(--ease),
+                box-shadow var(--t-base) var(--ease);
+}
+
+.recipe-form-page .form-input:hover { border-color: #B5B5B5; }
+
+.recipe-form-page .form-input:focus {
+    border-color: var(--gold-strong);
+    background-color: var(--white);
+    box-shadow: 0 0 0 1px var(--gold-strong);
+}
+
+.recipe-form-page textarea.form-input { line-height: 1.7; }
+
+/* Hàng các ô ngắn (thời gian, khẩu phần, độ khó, trạng thái): lưới tự xuống
+   dòng thay cho flex-between - flex-between đẩy các ô ra hai mép và để một
+   khoảng trống lớn ở giữa khi số ô lẻ. */
+.recipe-form-page .filter-controls-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-4);
+    align-items: end;
+}
+
+/* Danh mục và các ô đánh dấu. */
+.recipe-form-page .form-checkbox-group {
+    gap: var(--space-2);
+    font-size: 0.92rem;
+    cursor: pointer;
+}
+
+.recipe-form-page .filter-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-5);
+}
+
+/* Hàng nút cuối form: gom Cancel về trái, nhóm hành động chính về phải. */
+.recipe-form-page .form-actions-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--border-color);
+}
+
+.recipe-form-page .btn {
+    border-width: 1px;
+    border-style: solid;
+    border-radius: 0;
+}
+
+/* Nút Xoá công thức: viền đỏ vốn có bị .btn-danger của layout.css biến thành
+   nền đỏ đặc. Ở đây trả nó về dạng viền trung tính - hành động phá huỷ nhưng
+   không phải hành động chính, và đỏ đặc nằm ngoài bảng màu đen/trắng/vàng. */
+.recipe-form-page .btn-danger {
+    background-color: transparent;
+    border-color: var(--border-color);
+    color: var(--text-muted);
+}
+
+.recipe-form-page .btn-danger:hover {
+    background-color: transparent;
+    border-color: var(--text-color);
+    color: var(--text-color);
+}
+
+@media (max-width: 768px) {
+    .recipe-form-page .card { padding: var(--space-5); }
+    .recipe-form-page .form-actions-row { flex-direction: column-reverse; align-items: stretch; }
+    .recipe-form-page .form-actions-row .btn { width: 100%; }
+    .recipe-form-page .form-actions-row .gap-buttons { width: 100%; }
+}
+
+/* =========================================================
+   9. SPRINT G PHẦN 1 - TRANG QUẢN LÝ CÔNG THỨC (mục 8, phần admin)
+
+   Giới hạn trong .admin-recipes-viewport - móc riêng của trang này. Các
+   trang quản trị khác dùng chung .recipe-status/.btn-danger-outline nên
+   KHÔNG bị ảnh hưởng.
+
+   Việc cần làm ở đây là bỏ hai màu nằm ngoài bảng đen/trắng/vàng:
+   .recipe-status.status-published đang là xanh lá #1e7e34,
+   .recipe-status.status-archived và .btn-danger-outline đang là đỏ #a82323.
+   Ý nghĩa được giữ bằng độ đậm chữ và sắc độ chứ không bằng màu:
+   published = chữ đen đậm, draft/archived = chữ xám nhạt.
+   ========================================================= */
+.admin-recipes-viewport .recipe-status.status-published {
+    color: var(--text-color);
+    font-weight: 700;
+}
+
+.admin-recipes-viewport .recipe-status.status-draft,
+.admin-recipes-viewport .recipe-status.status-archived {
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.admin-recipes-viewport .btn-danger-outline {
+    color: var(--text-muted);
+    border-color: var(--border-color);
+}
+
+.admin-recipes-viewport .btn-danger-outline:hover {
+    background: var(--text-color);
+    border-color: var(--text-color);
+    color: var(--white);
+}
+
+/* Bo góc 8px của các ô chọn/nút trong hàng thao tác là chi tiết duy nhất bo
+   tròn trên trang - hạ về vuông vức cho đồng bộ với trang Recipes công khai. */
+.admin-recipes-viewport .admin-recipe-actions .select-tier,
+.admin-recipes-viewport .btn-toggle-featured,
+.admin-recipes-viewport .btn-view,
+.admin-recipes-viewport .btn-danger-outline {
+    border-radius: 0;
+}
+
+.admin-recipes-viewport .admin-recipe-title {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+}
+
+.admin-recipes-viewport .admin-recipe-title a {
+    transition: color var(--t-base) var(--ease);
+}
+
+.admin-recipes-viewport .admin-recipe-title a:hover {
+    color: var(--gold-strong);
+}
+
+/* --- 7.3 Thẻ Cooking Tips trên TRANG RECIPES --------------------------
+   Chỉ đồng bộ cách trình bày với thẻ công thức ngay phía trên (chữ serif,
+   đen -> vàng khi rê chuột, nhấc 4px). Giới hạn trong .recipes-page nên
+   trang /tips và /tips/:id vẫn giữ nguyên giao diện cũ của module Tips -
+   chúng nằm ngoài phạm vi Phần 1.
+   -------------------------------------------------------------------- */
+.recipes-page .tip-card {
+    box-shadow: none;
+    transition: transform var(--t-base) var(--ease),
+                box-shadow var(--t-base) var(--ease),
+                border-color var(--t-base) var(--ease);
+}
+
+.recipes-page .tip-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--gold);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.09);
+}
+
+.recipes-page .tip-card-title {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: var(--text-color);
+    transition: color var(--t-base) var(--ease);
+}
+
+.recipes-page .tip-card:hover .tip-card-title { color: var(--gold-strong); }
+
+.recipes-page .tip-card-media img { transition: transform 320ms var(--ease); }
+.recipes-page .tip-card:hover .tip-card-media img { transform: scale(1.03); }
+
+@media (max-width: 1024px) {
+    .recipes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+
+    /* Ba ô lọc VẪN đứng một hàng ở khổ máy tính bảng: ở 1024px mỗi ô còn
+       ~320px, ở 800px còn ~245px - vẫn thừa chỗ cho nhãn bên trong. */
+    .filter-controls-row { gap: var(--space-4); }
+
+    .recipes-page .section-lead { font-size: 0.98rem; }
+    .tips-section-head { margin-top: var(--space-8); padding-top: var(--space-7); }
+}
+
+@media (max-width: 768px) {
+    .recipes-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+
+    /* Một cột dọc cho bộ lọc: ba ô đứng cạnh nhau ở 390px thì mỗi ô chỉ còn
+       hơn 100px, không đọc nổi nhãn bên trong. */
+    .filter-controls-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+
+    /* Ô tìm kiếm hạ chiều cao một chút trên điện thoại nhưng vẫn giữ vùng
+       bấm >=48px theo khuyến nghị kích thước mục tiêu cảm ứng. */
+    .recipes-page .search-premium { height: 56px; font-size: 1rem; padding-left: 50px; }
+    .recipes-page .search-icon-svg { left: 18px; }
+
+    .filters-panel { gap: var(--space-5); margin-bottom: var(--space-6); }
+
+    /* Trên điện thoại, thẻ đứng một cột nên ảnh 4:3 chiếm quá nhiều chiều
+       cao - hạ xuống 16:9 để cuộn ít hơn. */
+    .recipe-card .card-img { aspect-ratio: 16 / 9; }
+
+    .recipe-card h3 { font-size: 1.2rem; }
+
+    .recipes-page { padding-bottom: 48px; }
 }

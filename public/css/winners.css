@@ -172,3 +172,21 @@
         width: 100%;
     }
 }
+/* Hall of Fame (Sprint 5 Extension) - chỉ thêm phần bảng cũ chưa có. */
+.hof-winner-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.hof-story {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 0.85rem;
+    line-height: 1.45;
+}
+
+/* Giải nổi bật: một vệt vàng bên trái, không đổi bố cục bảng. */
+.hof-featured-row td:first-child {
+    box-shadow: inset 3px 0 0 var(--primary-color);
+}

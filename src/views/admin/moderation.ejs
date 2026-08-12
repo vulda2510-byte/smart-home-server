@@ -1,0 +1,240 @@
+<!-- Admin > Moderation Dashboard (Epic 1, Sprint C Phần 3).
+     TRANG CHỈ ĐỌC. Không có nút khôi phục, xoá, purge hay thao tác hàng loạt -
+     những thứ đó thuộc Trash Center (Phần 4).
+
+     Dùng CHUNG vỏ trang với mọi trang quản trị khác: dashboard-wrapper +
+     member-sidebar + .content-card + .stats-row. Không dựng layout riêng.
+
+     Khung sườn dưới đây đã có SẴN đúng số ô mà dữ liệu sẽ điền vào, kể cả phần
+     xương giả lúc đang tải. Đó là lý do trang không nhảy layout khi dữ liệu về:
+     ô đã chiếm đúng chỗ từ trước, chỉ có nội dung bên trong thay đổi. -->
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <!-- .mod-viewport chỉ là móc để CSS của riêng trang này cho phép cột nội
+         dung co lại dưới bề rộng nội tại của bảng - xem moderation.css. Không
+         đổi gì ở .main-viewport dùng chung. -->
+    <main class="main-viewport mod-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Moderation Dashboard</h1>
+                <p class="page-subtitle">
+                    Lifecycle activity across every module, read from one shared index.
+                    This page is informational only &mdash; items are restored, archived
+                    or removed from their own module screens.
+                </p>
+            </div>
+            <div class="viewport-actions">
+                <button type="button" id="modRefresh" class="btn-gold-outline">
+                    <i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh
+                </button>
+            </div>
+        </div>
+
+        <!-- Vùng trạng thái. aria-live="polite" để người dùng đọc màn hình được
+             báo khi tải xong hoặc khi lỗi, thay vì phải tự đi dò lại trang. -->
+        <div id="modStatus" class="mod-status" role="status" aria-live="polite"></div>
+
+        <div id="modContent" class="mod-content" aria-busy="true">
+
+            <!-- =====================================================
+                 PHẦN 1 - Thẻ tổng
+                 Mọi con số lấy THẲNG từ Dashboard DTO. Trang không tự cộng.
+                 ===================================================== -->
+            <h2 class="mod-section-title" id="modSummaryHeading">Overview</h2>
+            <div class="stats-row" aria-labelledby="modSummaryHeading">
+                <div class="stat-card">
+                    <span class="stat-card-value" id="modTracked">&mdash;</span>
+                    <span class="stat-card-label">Tracked Entities</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value" id="modModulesTracked">&mdash;</span>
+                    <span class="stat-card-label">Modules Tracked</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value" id="modTrash">&mdash;</span>
+                    <span class="stat-card-label">Items in Trash</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value" id="modArchived">&mdash;</span>
+                    <span class="stat-card-label">Archived Items</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value" id="modRecentLifecycleCount">&mdash;</span>
+                    <span class="stat-card-label">Recent Lifecycle Events</span>
+                    <span class="mod-stat-note">shown below</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value" id="modRecentActivityCount">&mdash;</span>
+                    <span class="stat-card-label">Recent Activity</span>
+                    <span class="mod-stat-note">shown below</span>
+                </div>
+            </div>
+
+            <!-- =====================================================
+                 PHẦN 2 & 3 - Hai bảng phân bố
+                 Cùng một bộ vẽ thanh ngang, một sắc độ duy nhất: đây là dữ liệu
+                 ĐỘ LỚN, không phải dữ liệu danh tính, nên tô mỗi cột một màu chỉ
+                 làm người đọc đi tìm ý nghĩa của màu mà không có ý nghĩa nào.
+                 Con số in thẳng trên từng dòng; trang KHÔNG tự tính phần trăm.
+                 ===================================================== -->
+            <div class="mod-grid-2">
+                <section class="content-card" aria-labelledby="modLifecycleHeading">
+                    <h3 class="card-title" id="modLifecycleHeading">
+                        <i class="fa-solid fa-arrows-turn-to-dots" aria-hidden="true"></i>
+                        Lifecycle Distribution
+                    </h3>
+                    <p class="field-hint mb-24">
+                        Current lifecycle state of every tracked item.
+                    </p>
+                    <div id="modLifecycleDist" class="mod-bars">
+                        <div class="mod-skeleton-bar"></div>
+                        <div class="mod-skeleton-bar"></div>
+                        <div class="mod-skeleton-bar"></div>
+                    </div>
+                </section>
+
+                <section class="content-card" aria-labelledby="modCategoryHeading">
+                    <h3 class="card-title" id="modCategoryHeading">
+                        <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+                        Event Category Distribution
+                    </h3>
+                    <p class="field-hint mb-24">
+                        Every lifecycle event ever recorded, grouped by category.
+                    </p>
+                    <div id="modCategoryDist" class="mod-bars">
+                        <div class="mod-skeleton-bar"></div>
+                        <div class="mod-skeleton-bar"></div>
+                        <div class="mod-skeleton-bar"></div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- =====================================================
+                 PHẦN 4 - Sức khoẻ module
+                 Vẽ ĐỦ mọi module, kể cả module đang bằng 0: một module biến mất
+                 khỏi bảng đọc ra thành "không tồn tại" chứ không phải "chưa có
+                 dữ liệu". Giá trị `health` do backend quyết, trang không tự suy.
+                 ===================================================== -->
+            <section class="content-card" aria-labelledby="modModulesHeading">
+                <h3 class="card-title" id="modModulesHeading">
+                    <i class="fa-solid fa-cubes" aria-hidden="true"></i> Module Health
+                </h3>
+                <p class="field-hint mb-24">
+                    Health is reported by the server: <strong>idle</strong> means no lifecycle
+                    rows yet, <strong>clean</strong> means nothing is held, <strong>holding</strong>
+                    means items sit in Trash or Archive. It is a description, not an alert.
+                </p>
+                <div class="mod-table-scroll">
+                    <table class="admin-table mod-table">
+                        <caption class="mod-sr-only">
+                            Lifecycle health, tracked item counts and supported actions for every module.
+                        </caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Module</th>
+                                <th scope="col">Health</th>
+                                <th scope="col" class="mod-num">Tracked</th>
+                                <th scope="col" class="mod-num">Trash</th>
+                                <th scope="col" class="mod-num">Archived</th>
+                                <th scope="col">Lifecycle Support</th>
+                            </tr>
+                        </thead>
+                        <!-- Số dòng xương ở đây cố ý xấp xỉ số module thật (11).
+                             Ba dòng trông gọn hơn nhưng khiến bảng cao thêm ~430px
+                             lúc dữ liệu về - cả trang giật xuống đúng vào lúc người
+                             dùng bắt đầu đọc. Đặt xấp xỉ chiều cao thật thì phần
+                             còn lại của trang gần như đứng yên. -->
+                        <tbody id="modModuleBody">
+                            <tr class="mod-skeleton-row"><td colspan="6"></td></tr>
+                            <tr class="mod-skeleton-row"><td colspan="6"></td></tr>
+                            <tr class="mod-skeleton-row"><td colspan="6"></td></tr>
+                            <tr class="mod-skeleton-row"><td colspan="6"></td></tr>
+                            <tr class="mod-skeleton-row"><td colspan="6"></td></tr>
+                            <tr class="mod-skeleton-row"><td colspan="6"></td></tr>
+                            <tr class="mod-skeleton-row"><td colspan="6"></td></tr>
+                            <tr class="mod-skeleton-row"><td colspan="6"></td></tr>
+                            <tr class="mod-skeleton-row"><td colspan="6"></td></tr>
+                            <tr class="mod-skeleton-row"><td colspan="6"></td></tr>
+                            <tr class="mod-skeleton-row"><td colspan="6"></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- =====================================================
+                 PHẦN 5 & 6 - Hai dòng thời gian
+                 CÙNG một bộ vẽ thẻ (ModerationItemCard) cho cả hai, và cho cả 11
+                 module. Không có RecipeCard, TipCard hay ContestCard.
+                 ===================================================== -->
+            <div class="mod-grid-2">
+                <section class="content-card" aria-labelledby="modActivityHeading">
+                    <h3 class="card-title" id="modActivityHeading">
+                        <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+                        Recent Activity
+                    </h3>
+                    <p class="field-hint mb-24">
+                        State changes only. Blocked attempts and permission denials are
+                        not activity &mdash; they appear under Recent Lifecycle.
+                    </p>
+                    <!-- tabindex="0": vùng có thanh cuộn riêng phải hội tụ được
+                         tiêu điểm, nếu không người dùng bàn phím không cuộn được
+                         nó. Chiều cao khoá cứng trong CSS nên số mục thay đổi
+                         (0..10) không làm trang nhảy. -->
+                    <div id="modRecentActivity" class="mod-item-list" tabindex="0"
+                         role="region" aria-labelledby="modActivityHeading">
+                        <div class="mod-skeleton-card"></div>
+                        <div class="mod-skeleton-card"></div>
+                        <div class="mod-skeleton-card"></div>
+                        <div class="mod-skeleton-card"></div>
+                    </div>
+                </section>
+
+                <section class="content-card" aria-labelledby="modLifecycleFeedHeading">
+                    <h3 class="card-title" id="modLifecycleFeedHeading">
+                        <i class="fa-solid fa-list-timeline" aria-hidden="true"></i>
+                        Recent Lifecycle
+                    </h3>
+                    <p class="field-hint mb-24">
+                        Every recorded event, including failures and denied actions.
+                    </p>
+                    <div id="modRecentLifecycle" class="mod-item-list" tabindex="0"
+                         role="region" aria-labelledby="modLifecycleFeedHeading">
+                        <div class="mod-skeleton-card"></div>
+                        <div class="mod-skeleton-card"></div>
+                        <div class="mod-skeleton-card"></div>
+                        <div class="mod-skeleton-card"></div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- =====================================================
+                 PHẦN 7 - Danh mục hàng đợi
+                 CHỈ liệt kê. Trang hàng đợi thuộc Trash Center (Phần 4) và chưa
+                 tồn tại, nên ở đây không đặt liên kết chết.
+                 ===================================================== -->
+            <section class="content-card" aria-labelledby="modQueuesHeading">
+                <h3 class="card-title" id="modQueuesHeading">
+                    <i class="fa-solid fa-inbox" aria-hidden="true"></i> Queue Summary
+                </h3>
+                <p class="field-hint mb-24">
+                    Queues served by the Moderation backend. Their screens arrive with the
+                    Trash Center.
+                </p>
+                <div id="modQueues" class="mod-queue-grid">
+                    <div class="mod-skeleton-tile"></div>
+                    <div class="mod-skeleton-tile"></div>
+                    <div class="mod-skeleton-tile"></div>
+                    <div class="mod-skeleton-tile"></div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/admin-moderation.js"></script>

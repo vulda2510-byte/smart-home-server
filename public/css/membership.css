@@ -13,7 +13,6 @@
     --black: #000000;
     --white: #FFFFFF;
 }
-
 /* --- GENERAL PAGE STRUCTURE --- */
 .membership-page {
     background-color: var(--bg-page);
@@ -678,34 +677,34 @@ a:focus-visible {
 /* --- SECTION 3: CTA BANNER --- */
 .cta-banner {
     margin-top: 80px;
-    background-color: #000000;
+    /* background-color: #000000;
     border: 1px solid #222222;
     border-radius: 16px;
     padding: 70px 40px;
     text-align: center;
     color: #ffffff;
-    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25); */
 }
 
 .cta-content h2 {
-    font-size: 2.2rem;
+    font-size: 2.6rem;
     font-weight: 800;
-    color: #ffffff;
+    color: #050505;
     margin-bottom: 14px;
     letter-spacing: 0.5px;
 }
 
 .cta-content p {
     font-size: 1.15rem;
-    color: #a1a1aa;
+    color: #000000;
     margin-bottom: 32px;
 }
 
 .btn-cta {
     display: inline-block;
     padding: 15px 36px;
-    background-color: #ffffff;
-    color: #000000;
+    background-color:var(--primary-color);
+    color: #ffffff;
     font-weight: 700;
     border-radius: 8px;
     text-decoration: none;
@@ -713,8 +712,8 @@ a:focus-visible {
 }
 
 .btn-cta:hover {
-    background-color: var(--primary-color);
-    color: #ffffff;
+    background-color: black;
+    color:white;
 }
 
 /* --- RESPONSIVE ADAPTATIONS --- */

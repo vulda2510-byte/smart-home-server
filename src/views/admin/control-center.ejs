@@ -1,0 +1,101 @@
+<!-- admin.css đã được style.css @import sẵn nên không link lại ở đây. -->
+
+<%- include('../partials/header') %>
+
+<!-- Cùng layout, cùng sidebar, cùng class với mọi trang Admin khác. -->
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Website Settings</h1>
+                <p class="page-subtitle">
+                    The Admin Control Center — the single place every configurable value on the
+                    site lives. This is the foundation only: settings are grouped by category, but
+                    most modules do not read from here yet.
+                </p>
+            </div>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-card">
+                <span class="stat-card-value" id="settingStatTotal">—</span>
+                <span class="stat-card-label">Matching settings</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="settingStatShown">—</span>
+                <span class="stat-card-label">Shown on this page</span>
+            </div>
+        </div>
+
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-filter"></i> Search &amp; Filter</h3>
+
+            <div class="search-input-group admin-search">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="settingSearchInput"
+                       placeholder="Search by key or label…">
+            </div>
+
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Category</span>
+                    <select id="settingCategoryFilter">
+                        <option value="">Any category</option>
+                        <% (categories || []).forEach(cat => { %>
+                            <option value="<%= cat.key %>"><%= cat.label %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Scope</span>
+                    <select id="settingScopeFilter">
+                        <option value="">Any scope</option>
+                        <% (scopes || []).forEach(sc => { %>
+                            <option value="<%= sc %>"><%= sc %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="settingResetFilters" class="btn-gold-outline">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div id="settingsList">
+                <div class="empty-state">
+                    <i class="fa-regular fa-hourglass empty-state-icon"></i>
+                    <p class="empty-state-title">Loading settings…</p>
+                </div>
+            </div>
+            <div id="settingsPagination" class="admin-pagination"></div>
+        </div>
+    </main>
+</div>
+
+<!-- Modal sua nhanh gia tri mot setting -->
+<div id="settingEditModal" class="setting-modal-overlay" style="display:none;">
+    <div class="setting-modal-box">
+        <h3 class="card-title" id="settingEditTitle">Edit Setting</h3>
+        <p class="admin-field-label" id="settingEditHelp"></p>
+        <label class="admin-field">
+            <span class="admin-field-label">Value</span>
+            <textarea id="settingEditValue" rows="3"></textarea>
+        </label>
+        <label class="admin-field">
+            <span class="admin-field-label">Reason (optional)</span>
+            <input type="text" id="settingEditReason" maxlength="500">
+        </label>
+        <div class="admin-field-actions">
+            <button type="button" id="settingEditCancel" class="btn-gold-outline">Cancel</button>
+            <button type="button" id="settingEditSave" class="btn-gold-solid">Save</button>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="/css/admin-control-center.css">
+<%- include('../partials/footer') %>
+
+<script src="/js/admin-control-center.js"></script>

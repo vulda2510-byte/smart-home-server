@@ -1,0 +1,314 @@
+/* public/css/support-center.css
+ * Support Center - Sprint 7, Phần 4.
+ *
+ * Hai nhóm, đều là thứ Phần 4 mang lại và chưa tồn tại ở feedback.css /
+ * contact.css:
+ *   1. Trang tổng /admin/support-center (tiêu đề nhóm, ghi chú dưới thẻ số).
+ *   2. Khối LỊCH SỬ dùng chung (.st-*) - timeline, reply history, notification
+ *      history - xuất hiện ở Profile > Feedback, Profile > Contact Requests và
+ *      khung tra cứu mã phiếu của admin.
+ *
+ * Vỏ trang (dashboard-wrapper, content-card, stats-row, stat-card, admin-table)
+ * vẫn là của admin.css / dashboard.css - không chép lại ở đây.
+ */
+
+/* ---------------------------------------------------------------
+ * 1. Trang tổng
+ * --------------------------------------------------------------- */
+
+.sc-section-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 32px 0 12px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.sc-section-title:first-of-type {
+    margin-top: 8px;
+}
+
+.sc-section-link {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--primary-hover);
+    white-space: nowrap;
+}
+
+/* Ghi chú nhỏ dưới con số ("based on 12 tickets"). Một số trung bình không có
+   cỡ mẫu thì rất dễ bị đọc quá tin tưởng, nên cỡ mẫu luôn đi kèm. */
+.sc-stat-note {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+
+.sc-module-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border: 1px solid var(--primary-color);
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--primary-hover);
+}
+
+.sc-lookup-field {
+    min-width: 260px;
+}
+
+/* ---------------------------------------------------------------
+ * 2. Khối lịch sử dùng chung
+ * --------------------------------------------------------------- */
+
+.st-block {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-color);
+}
+
+.st-block:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+
+.st-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 14px;
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+/* --- Timeline --- */
+
+.st-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.st-item {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    padding: 0 0 18px 0;
+}
+
+/* Đường nối dọc giữa các mốc. Vẽ bằng ::before của TỪNG mục thay vì một
+   border trên danh sách, để mục cuối không kéo đường thừa xuống dưới. */
+.st-item::before {
+    content: '';
+    position: absolute;
+    left: 13px;
+    top: 28px;
+    bottom: 0;
+    width: 1px;
+    background: var(--border-color);
+}
+
+.st-item:last-child::before {
+    display: none;
+}
+
+.st-icon {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 27px;
+    height: 27px;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: var(--bg-color, #fff);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+
+.st-item-replied .st-icon {
+    border-color: #2557a7;
+    color: #2557a7;
+}
+
+.st-item-submitted .st-icon {
+    border-color: #1b6b3a;
+    color: #1b6b3a;
+}
+
+.st-item-withdrawn .st-icon {
+    border-color: #b3261e;
+    color: #b3261e;
+}
+
+/* Ghi chú nội bộ chỉ admin thấy - tô khác hẳn để không ai nhầm nó là thứ người
+   dùng đọc được. */
+.st-item.is-internal .st-icon {
+    border-color: var(--primary-color);
+    color: var(--primary-hover);
+    background: rgba(196, 154, 76, 0.1);
+}
+
+.st-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.st-label {
+    margin: 4px 0 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.st-internal-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border: 1px solid var(--primary-color);
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--primary-hover);
+}
+
+.st-detail {
+    margin: 3px 0 0;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    text-transform: capitalize;
+}
+
+.st-message {
+    margin: 6px 0 0;
+    padding: 8px 12px;
+    border-left: 2px solid var(--border-color);
+    font-size: 0.87rem;
+    line-height: 1.5;
+    color: var(--text-color);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.st-meta {
+    margin: 5px 0 0;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+}
+
+/* --- Lịch sử trả lời --- */
+
+.st-replies {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.st-reply {
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+}
+
+.st-reply:last-child {
+    margin-bottom: 0;
+}
+
+.st-reply-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 0 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--primary-hover);
+}
+
+.st-reply-date {
+    font-weight: 400;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.st-reply-text {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--text-color);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* --- Lịch sử thông báo --- */
+
+.st-notifications {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.st-notifications li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.85rem;
+}
+
+.st-notifications li:last-child {
+    border-bottom: 0;
+}
+
+.st-note-channel {
+    flex: 0 0 auto;
+    font-size: 0.75rem;
+    color: var(--primary-hover);
+}
+
+.st-note-date {
+    flex: 0 0 auto;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+/* Nút mở/đóng lịch sử trên thẻ ở trang Profile. */
+.st-toggle {
+    margin-top: 10px;
+}
+
+.st-panel {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--border-color);
+}
+
+/* ---------------------------------------------------------------
+ * 3. Màn hình hẹp
+ * --------------------------------------------------------------- */
+@media (max-width: 768px) {
+    .sc-section-title {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .st-notifications li {
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .st-reply-head {
+        flex-direction: column;
+        gap: 2px;
+    }
+}

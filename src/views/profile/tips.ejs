@@ -1,0 +1,126 @@
+
+<%
+    // Quyền đăng tip lấy thẳng từ access mà attachTipAccess đã tính - KHÔNG
+    // tự suy luận lại cấp thành viên trong view.
+    const canAuthorTips = !!(locals.access && access.canAuthor);
+    const myTips = locals.tips || [];
+    const publishedCount = myTips.filter(t => t.status === 'published').length;
+%>
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Tips</h1>
+                <p class="page-subtitle">Cooking tips you've shared with the community.</p>
+            </div>
+            <% if (canAuthorTips) { %>
+                <a href="/tips/new" class="btn-gold-outline">+ New Tip</a>
+            <% } else { %>
+                <a href="/membership" class="btn-gold-outline">Upgrade to publish tips</a>
+            <% } %>
+        </div>
+
+        <% if (!canAuthorTips) { %>
+            <div class="content-card recipes-upgrade-banner" style="padding: 16px 20px;">
+                <p class="text-muted" style="margin: 0;">
+                    🔒 Your <strong><%= locals.membership && membership.planName ? membership.planName : 'Free' %></strong>
+                    plan lets you read every cooking tip on the site. Publishing your own tips is
+                    available on paid plans.
+                    <a href="/membership" class="text-link">See plans</a>.
+                </p>
+            </div>
+        <% } %>
+
+        <div class="content-card">
+            <div class="sub-tab-buttons">
+                <button class="sub-tab-btn active" data-sub="my-tips">
+                    My Tips <span class="sub-tab-count"><%= myTips.length %></span>
+                </button>
+                <% if (myTips.length > 0) { %>
+                    <span class="text-muted text-sm" style="margin-left:auto; align-self:center;">
+                        <%= publishedCount %> published · <%= myTips.length - publishedCount %> draft<%= (myTips.length - publishedCount) === 1 ? '' : 's' %>
+                    </span>
+                <% } %>
+            </div>
+
+            <div class="sub-panel active" id="sub-my-tips">
+                <% if (myTips.length === 0) { %>
+                    <div class="empty-state">
+                        <i class="fa-regular fa-lightbulb empty-state-icon"></i>
+                        <p class="empty-state-title">No tips yet</p>
+                        <p class="empty-state-text">
+                            <% if (canAuthorTips) { %>
+                                Share one thing you know that saves time in the kitchen — a technique,
+                                a substitution or a fix.
+                            <% } else { %>
+                                Cooking tips you publish will appear here.
+                            <% } %>
+                        </p>
+                        <% if (canAuthorTips) { %>
+                            <a href="/tips/new" class="btn-gold-outline">Share your first tip</a>
+                        <% } else { %>
+                            <a href="/recipes#cooking-tips" class="btn-gold-outline">Browse Cooking Tips</a>
+                        <% } %>
+                    </div>
+                <% } else { %>
+                    <div class="profile-recipes-grid">
+                        <% myTips.forEach(t => { %>
+                            <article class="profile-recipe-card">
+                                <a href="/tips/detail/<%= t.id %>" class="profile-recipe-thumb">
+                                    <% if (t.thumbnail_url) { %>
+                                        <!-- Ảnh hỏng sẽ được dom-utils.js thay bằng đúng ô giữ chỗ
+                                             dưới đây, nên không bao giờ hiện biểu tượng ảnh vỡ. -->
+                                        <img src="<%= t.thumbnail_url %>" alt="<%= t.title %>" loading="lazy"
+                                             data-fallback-icon="💡" data-fallback-class="media-fallback">
+                                    <% } else { %>
+                                        <span class="media-fallback" aria-label="No image">💡</span>
+                                    <% } %>
+                                    <% if (t.is_featured) { %>
+                                        <span class="recipe-flag recipe-flag-premium">Featured</span>
+                                    <% } %>
+                                </a>
+                                <div class="profile-recipe-body">
+                                    <h4 class="profile-recipe-title">
+                                        <a href="/tips/detail/<%= t.id %>"><%= t.title %></a>
+                                    </h4>
+                                    <p class="profile-tip-excerpt"><%= t.excerpt %></p>
+                                    <div class="profile-recipe-meta">
+                                        <% if (t.isLatest) { %><span class="tip-badge tip-badge-latest">New</span><% } %>
+                                        <% (t.categories || []).slice(0, 2).forEach(cat => { %>
+                                            <span class="recipe-badge"><%= cat.name %></span>
+                                        <% }) %>
+                                        <% if (t.created_at) { %>
+                                            <span class="meta-item">
+                                                <i class="fa-regular fa-clock"></i>
+                                                <%= new Date(t.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) %>
+                                            </span>
+                                        <% } %>
+                                    </div>
+                                </div>
+                                <div class="profile-recipe-footer">
+                                    <span class="recipe-status status-<%= (t.status || 'draft').toLowerCase() %>"><%= t.status || 'draft' %></span>
+                                    <span class="gap-buttons">
+                                        <% if (canAuthorTips) { %>
+                                            <a href="/tips/<%= t.id %>/edit" class="btn-view">Edit</a>
+                                            <button type="button" class="btn-danger-outline btn-delete-tip" data-tip-id="<%= t.id %>">Delete</button>
+                                        <% } %>
+                                        <a href="/tips/detail/<%= t.id %>" class="btn-view">View</a>
+                                    </span>
+                                </div>
+                            </article>
+                        <% }) %>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/profile.js"></script>

@@ -1,0 +1,177 @@
+<!-- Admin > Membership Dashboard (Sprint 10 Part 2.1 - Analytics Dashboard UI).
+     CHỈ ĐỌC. Bố cục: Time Filter -> KPI -> Charts -> Insights -> Recent
+     Activities -> Quick Actions.
+     Toàn bộ số liệu đến từ ĐÚNG MỘT lần gọi
+     /api/v1/membership/analytics/dashboard - không widget nào tự gọi API riêng,
+     không phép tính nào chạy ở trình duyệt. -->
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Membership Dashboard</h1>
+                <p class="page-subtitle">
+                    Subscriptions, recurring revenue and retention for the selected period.
+                    Go to <a href="/admin/membership/subscriptions">Subscription Management</a>
+                    to manage individual members.
+                </p>
+            </div>
+        </div>
+
+        <!-- ===== Section 1: Time Filter (dùng chung cho MỌI khối bên dưới) ===== -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-calendar-days"></i> Time Filter</h3>
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Period</span>
+                    <select id="msPeriod">
+                        <% timeFilterOptions.forEach(p => { %>
+                            <option value="<%= p %>" <%= p === 'last_30_days' ? 'selected' : '' %>>
+                                <%= p.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) %>
+                            </option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field" id="msFromField" hidden>
+                    <span class="admin-field-label">From</span>
+                    <input type="date" id="msFrom">
+                </label>
+                <label class="admin-field" id="msToField" hidden>
+                    <span class="admin-field-label">To</span>
+                    <input type="date" id="msTo">
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" class="btn-gold-solid" id="msApply">Apply</button>
+                </div>
+            </div>
+            <p class="field-hint" id="msPeriodRange"></p>
+        </div>
+
+        <!-- Trạng thái rỗng: thay cho biểu đồ trắng khi chưa có dữ liệu nào -->
+        <div class="content-card mb-24 ms-empty" id="msEmptyState" hidden>
+            <div class="ms-empty-inner">
+                <i class="fa-regular fa-folder-open"></i>
+                <h3>No Membership Data</h3>
+                <p class="text-muted">
+                    There are no subscriptions, payments or cancellations in this period.
+                    Try a wider time range.
+                </p>
+            </div>
+        </div>
+
+        <div id="msDashboardBody">
+            <!-- ===== Business Summary: số liệu đã được diễn giải thành câu ===== -->
+            <div class="content-card mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-clipboard-list"></i> Business Summary</h3>
+                <div class="summary-list" id="msSummary"></div>
+            </div>
+
+            <!-- ===== Section 2: KPI Cards ===== -->
+            <h2 class="section-title">Operational</h2>
+            <div class="kpi-grid mb-24" id="msKpiGrid">
+                <% [
+                    ['totalSubscribers', 'Total Subscribers'],
+                    ['activePremium', 'Active Premium'],
+                    ['newSubscribers', 'New Subscribers'],
+                    ['renewals', 'Renewals'],
+                    ['revenue', 'Revenue'],
+                    ['expired', 'Expired'],
+                    ['cancellations', 'Cancelled']
+                ].forEach(([key, label]) => { %>
+                    <button type="button" class="kpi-card kpi-card-action" data-kpi="<%= key %>">
+                        <span class="kpi-card-label"><%= label %></span>
+                        <span class="kpi-card-value">—</span>
+                        <span class="kpi-card-compare">—</span>
+                    </button>
+                <% }) %>
+            </div>
+
+            <h2 class="section-title">Analytics</h2>
+            <div class="kpi-grid mb-24" id="msMetricGrid">
+                <% [
+                    ['mrr', 'MRR', 'Monthly recurring revenue'],
+                    ['arr', 'ARR', 'MRR × 12'],
+                    ['arpu', 'ARPU', 'Revenue ÷ active subscribers'],
+                    ['churnRate', 'Churn Rate', 'Cancelled ÷ active at start'],
+                    ['renewalRate', 'Renewal Rate', 'Renewals ÷ due for renewal'],
+                    ['revenueGrowth', 'Revenue Growth', 'Current vs previous revenue']
+                ].forEach(([key, label, note]) => { %>
+                    <button type="button" class="kpi-card kpi-card-action" data-metric="<%= key %>">
+                        <span class="kpi-card-label"><%= label %></span>
+                        <span class="kpi-card-value">—</span>
+                        <span class="kpi-card-compare">—</span>
+                        <span class="kpi-card-note"><%= note %></span>
+                    </button>
+                <% }) %>
+            </div>
+
+            <!-- ===== Section 3: Charts ===== -->
+            <div class="content-card mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-chart-line"></i> Revenue Overview</h3>
+                <div class="chart-frame"><canvas id="msRevenueMrrChart"></canvas></div>
+                <p class="field-hint">
+                    Revenue is summed within each point; MRR is a snapshot of recurring
+                    revenue at the end of each point.
+                </p>
+            </div>
+
+            <div class="chart-row mb-24">
+                <div class="content-card">
+                    <h3 class="card-title"><i class="fa-solid fa-chart-column"></i> Membership Activities</h3>
+                    <div class="chart-frame"><canvas id="msRenewalChart"></canvas></div>
+                </div>
+                <div class="content-card">
+                    <h3 class="card-title"><i class="fa-solid fa-chart-pie"></i> Membership Distribution</h3>
+                    <div class="chart-frame"><canvas id="msDistributionChart"></canvas></div>
+                    <div id="msDistributionLegend"></div>
+                    <p class="field-hint">Select a plan to open it in Subscription Management.</p>
+                </div>
+            </div>
+
+            <div class="content-card mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-chart-area"></i> Subscriber Growth</h3>
+                <div class="chart-frame"><canvas id="msGrowthChart"></canvas></div>
+            </div>
+
+            <!-- ===== Section 4: Membership Insights ===== -->
+            <div class="content-card mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-lightbulb"></i> Membership Insights</h3>
+                <div class="insight-grid" id="msInsights"></div>
+            </div>
+
+            <!-- ===== Section 5: Recent Activities ===== -->
+            <div class="content-card mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-clock-rotate-left"></i> Recent Activities</h3>
+                <div id="msActivities"></div>
+            </div>
+        </div>
+
+        <!-- ===== Section 6: Quick Actions ===== -->
+        <div class="content-card">
+            <h3 class="card-title"><i class="fa-solid fa-bolt"></i> Quick Actions</h3>
+            <div class="quick-actions">
+                <a class="btn-gold-solid" href="/admin/membership/subscriptions">
+                    <i class="fa-solid fa-table-list"></i> Subscription Management
+                </a>
+                <a class="btn-gold-outline" href="/admin/membership-plans">
+                    <i class="fa-solid fa-layer-group"></i> Membership Plans
+                </a>
+                <% exportFormats.forEach(f => { %>
+                    <button type="button" class="btn-gold-outline" data-export="<%= f %>">
+                        <i class="fa-solid fa-file-export"></i>
+                        Export <%= f === 'xlsx' ? 'Excel' : f.toUpperCase() %>
+                    </button>
+                <% }) %>
+            </div>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="/js/admin-membership-dashboard.js"></script>

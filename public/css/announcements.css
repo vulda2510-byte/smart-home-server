@@ -1,0 +1,374 @@
+/* public/css/announcements.css
+   Announcement (Sprint 6).
+
+   KHÔNG thiết kế lại giao diện: trang Profile và trang quản trị dùng nguyên
+   .dashboard-wrapper / .content-card / .stats-row / .empty-state có sẵn. Tệp
+   này chỉ bổ sung phần CHƯA từng có - chuông ở header và thẻ thông báo - và
+   dùng đúng bộ biến màu trong base.css. */
+
+/* ==============================================================
+   1. CHUÔNG Ở HEADER
+   ============================================================== */
+.announcement-bell {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    margin-right: 10px;
+}
+
+/* Sprint G Phần 1 (mục 4.4): bỏ khung tròn viền xám - nó làm cái chuông
+   trông như một nút thông báo mặc định gắn thêm vào header. Nay chỉ còn
+   biểu tượng đơn sắc, ăn nhập với hai chữ Profile/Logout đứng cạnh. */
+.announcement-bell-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: none;
+    background: transparent;
+    color: var(--white);
+    cursor: pointer;
+    transition: color var(--t-base, .2s) var(--ease, ease);
+}
+
+.announcement-bell-btn:hover,
+.announcement-bell-btn:focus-visible {
+    color: var(--gold, #C5A059);
+}
+
+/* Chấm đếm - ẩn hoàn toàn khi không có gì chưa đọc (thuộc tính `hidden`).
+   Sprint G Phần 1: đổi từ nền đỏ #d64545 sang vàng thương hiệu. Đỏ nằm
+   ngoài bảng màu đen/trắng/vàng của JamesThew, và ở đây nó cũng không mang
+   nghĩa "lỗi/nguy hiểm" - chỉ là số thông báo chưa đọc. Chữ đen trên nền
+   vàng đạt 8.55:1 nên vẫn đọc rõ ở cỡ 11px. */
+.announcement-badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--gold, #C5A059);
+    color: var(--black, #000);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    /* Viền đen mảnh tách chấm khỏi biểu tượng chuông phía dưới. */
+    box-shadow: 0 0 0 2px var(--black, #000);
+}
+
+.announcement-badge[hidden] { display: none; }
+
+/* ==============================================================
+   2. DROPDOWN
+   ============================================================== */
+.announcement-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: min(380px, calc(100vw - 32px));
+    max-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--white);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .18);
+    z-index: 1200;
+    overflow: hidden;
+}
+
+.announcement-dropdown[hidden] { display: none; }
+
+.announcement-dropdown-head,
+.announcement-dropdown-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.announcement-dropdown-foot {
+    border-bottom: none;
+    border-top: 1px solid var(--border-color);
+    justify-content: center;
+}
+
+.announcement-dropdown-title {
+    font-weight: 700;
+    color: var(--text-color);
+    letter-spacing: .02em;
+}
+
+.announcement-link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--primary-color);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.announcement-link-btn:hover { color: var(--primary-hover); }
+
+.announcement-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.announcement-tab {
+    flex: 1;
+    padding: 10px 8px;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.announcement-tab.active {
+    color: var(--text-color);
+    border-bottom-color: var(--primary-color);
+}
+
+.announcement-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 0;
+}
+
+.announcement-empty {
+    margin: 0;
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+/* ==============================================================
+   3. THẺ THÔNG BÁO (dùng chung cho chuông và trang Profile)
+   ============================================================== */
+.announcement-card {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-color);
+    cursor: pointer;
+    transition: background .15s ease;
+}
+
+.announcement-card:last-child { border-bottom: none; }
+.announcement-card:hover { background: var(--bg-alt); }
+
+/* Chưa đọc: nền nhạt + vạch vàng bên trái, để "unread lên đầu" nhìn thấy ngay. */
+.announcement-card.is-unread {
+    background: rgba(197, 160, 89, .07);
+    border-left: 3px solid var(--primary-color);
+}
+
+.announcement-card.is-read { opacity: .82; }
+
+.announcement-card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.announcement-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.announcement-avatar-fallback {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--primary-color);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.announcement-card-identity {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.announcement-sender {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.announcement-role {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.announcement-type {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--text-muted);
+}
+
+.announcement-card-title {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-color);
+}
+
+.announcement-card-text {
+    margin: 0 0 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
+.announcement-card-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.announcement-state {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--bg-alt);
+    font-weight: 600;
+}
+
+.announcement-card.is-unread .announcement-state {
+    background: var(--primary-color);
+    color: #fff;
+}
+
+.announcement-action {
+    margin-left: auto;
+    color: var(--primary-color);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.announcement-action:hover { text-decoration: underline; }
+
+/* ==============================================================
+   4. TRANG PROFILE / QUẢN TRỊ
+   Chỉ những mảnh CHƯA có sẵn trong member-dashboard.css.
+   ============================================================== */
+.announcement-page-list .announcement-card {
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    margin-bottom: 10px;
+}
+
+.announcement-page-list .announcement-card.is-unread {
+    border-left: 3px solid var(--primary-color);
+}
+
+/* Nhãn trạng thái duyệt - dùng chung cho "Sent", "Pending", admin table. */
+.announcement-status {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.announcement-status-pending { background: #fdf3d8; color: #8a6d1f; }
+.announcement-status-approved { background: #e2efdc; color: #3d6b33; }
+.announcement-status-published { background: #dcecf7; color: #1f5a80; }
+.announcement-status-rejected { background: #f7dcdc; color: #8a2f2f; }
+.announcement-status-archived { background: var(--bg-alt); color: var(--text-muted); }
+
+/* Thanh hạn mức ngày / tuần. */
+.announcement-quota {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    padding: 12px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.announcement-quota strong { color: var(--text-color); }
+
+.announcement-quota-exhausted { color: #8a2f2f; font-weight: 600; }
+
+/* Hàng thao tác trong bảng quản trị. */
+.announcement-admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.announcement-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* Ô bật/tắt tuỳ chọn nhận thông báo trong trang Settings. */
+.announcement-toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+}
+
+.announcement-toggle input { margin-top: 3px; }
+
+.announcement-toggle-text { display: flex; flex-direction: column; }
+
+.announcement-toggle-label {
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.announcement-toggle-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+@media (max-width: 640px) {
+    .announcement-dropdown {
+        position: fixed;
+        top: 70px;
+        right: 12px;
+        left: 12px;
+        width: auto;
+    }
+}

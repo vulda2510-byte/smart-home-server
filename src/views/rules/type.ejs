@@ -1,0 +1,183 @@
+<%- include('../partials/header') %>
+
+<!-- /rules/:slug (Sprint 8, Phần 1) - một nhóm quy định.
+     Chứa đủ sáu thứ đề bài liệt kê cho một Rule page: Title, Description,
+     Table of Contents, Accordion Sections, Last Updated, Search + Category Filter.
+
+     TÌM KIẾM VÀ LỌC CHẠY TRÊN SERVER (form GET -> rule.service -> repository).
+     Không lọc bằng JavaScript trên danh sách đã tải: như vậy bộ lọc vẫn hoạt
+     động khi JavaScript bị chặn, và quy tắc "search is limited to the current
+     rule type" chỉ tồn tại ở MỘT nơi (service ép scope.type) thay vì được viết
+     lại lần nữa ở client.
+
+     ACCORDION dùng <details>/<summary> có sẵn của trình duyệt - không kéo thêm
+     thư viện nào, và vẫn mở/đóng được khi JavaScript không chạy. -->
+<div class="rules-page rules-detail">
+    <section class="rules-hero">
+        <div class="container">
+            <p class="rules-eyebrow">
+                <a href="/rules">Rules</a> &rsaquo; <%= page.meta.shortLabel %>
+            </p>
+            <h1 class="rules-title"><%= page.title %></h1>
+            <p class="rules-lead"><%= page.description %></p>
+
+            <% if (page.lastUpdated) { %>
+                <p class="rules-updated">
+                    Last updated
+                    <time datetime="<%= new Date(page.lastUpdated).toISOString() %>">
+                        <%= new Date(page.lastUpdated).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %>
+                    </time>
+                </p>
+            <% } %>
+
+            <!-- Chuyển nhanh sang nhóm khác mà không phải quay về trang tổng. -->
+            <nav class="rules-switch" aria-label="Rule sections">
+                <% groups.forEach(g => { %>
+                    <a href="/rules/<%= g.slug %>"
+                       class="rules-switch-link<%= g.value === page.type ? ' is-active' : '' %>"
+                       <%= g.value === page.type ? 'aria-current="page"' : '' %>>
+                        <%= g.shortLabel %>
+                    </a>
+                <% }) %>
+            </nav>
+        </div>
+    </section>
+
+    <div class="container rules-container">
+        <!-- Tìm kiếm + lọc danh mục. GET nên kết quả chia sẻ được bằng URL. -->
+        <form class="rules-filter" method="get" action="/rules/<%= page.meta.slug %>">
+            <div class="rules-filter-row">
+                <label class="rules-field">
+                    <span class="rules-field-label">Search <%= page.meta.shortLabel %> Rules</span>
+                    <input type="search" name="search" value="<%= page.filters.search %>"
+                           maxlength="120" placeholder="Search titles and content…">
+                </label>
+
+                <label class="rules-field">
+                    <span class="rules-field-label">Category</span>
+                    <select name="category">
+                        <option value="">All categories</option>
+                        <% page.categories.forEach(cat => { %>
+                            <option value="<%= cat.value %>"
+                                <%= cat.value === page.filters.category ? 'selected' : '' %>>
+                                <%= cat.label %> (<%= cat.total %>)
+                            </option>
+                        <% }) %>
+                    </select>
+                </label>
+
+                <div class="rules-field rules-field-actions">
+                    <button type="submit" class="btn-gold-solid">Apply</button>
+                    <% if (page.isFiltered) { %>
+                        <a href="/rules/<%= page.meta.slug %>" class="btn-gold-outline">Clear</a>
+                    <% } %>
+                </div>
+            </div>
+        </form>
+
+        <% if (!page.sections.length) { %>
+            <!-- Hai tình huống rỗng KHÁC NHAU cần hai câu trả lời khác nhau. -->
+            <div class="content-card rules-empty">
+                <% if (page.isFiltered) { %>
+                    <h2 class="rules-empty-title">No rules match your search</h2>
+                    <p class="rules-empty-text">
+                        Try a different term, or
+                        <a href="/rules/<%= page.meta.slug %>">clear the filters</a>
+                        to see every rule in this section.
+                    </p>
+                <% } else { %>
+                    <h2 class="rules-empty-title">No rules published yet</h2>
+                    <p class="rules-empty-text">
+                        This section has not been published yet. Please check back soon, or
+                        <a href="/support/contact">contact our support team</a> if you need
+                        an answer now.
+                    </p>
+                <% } %>
+            </div>
+        <% } else { %>
+            <div class="rules-layout">
+                <!-- MỤC LỤC. Sinh từ chính danh sách bên dưới nên không bao giờ
+                     trỏ tới một mục không có trên trang. -->
+                <aside class="rules-toc" aria-label="Table of contents">
+                    <h2 class="rules-toc-title">On this page</h2>
+                    <ol class="rules-toc-list">
+                        <% page.tableOfContents.forEach((item, i) => { %>
+                            <li>
+                                <a href="#<%= item.anchor %>" class="rules-toc-link">
+                                    <span class="rules-toc-num"><%= i + 1 %></span>
+                                    <span>
+                                        <%= item.title %>
+                                        <span class="rules-toc-cat"><%= item.categoryLabel %></span>
+                                    </span>
+                                </a>
+                            </li>
+                        <% }) %>
+                    </ol>
+
+                    <button type="button" class="btn-gold-outline rules-expand" id="rulesExpandAll">
+                        Expand all
+                    </button>
+                </aside>
+
+                <!-- ACCORDION. Không đổ một khối chữ dài: mỗi quy định là một
+                     mục đóng/mở riêng. -->
+                <div class="rules-sections" id="rulesSections">
+                    <% page.sections.forEach((section, i) => { %>
+                        <details class="rules-section" id="<%= section.anchor %>"
+                                 <%= i === 0 ? 'open' : '' %>>
+                            <summary class="rules-section-summary">
+                                <span class="rules-section-num"><%= i + 1 %></span>
+                                <span class="rules-section-heading">
+                                    <span class="rules-section-title"><%= section.title %></span>
+                                    <span class="rules-section-cat"><%= section.categoryLabel %></span>
+                                </span>
+                                <span class="rules-section-chevron" aria-hidden="true"></span>
+                            </summary>
+
+                            <!-- Nội dung do admin nhập là VĂN BẢN THUẦN. Xuất bằng
+                                 <%%= %> (EJS tự thoát HTML) và để CSS
+                                 white-space: pre-wrap lo phần xuống dòng - không
+                                 dùng <%%- %>, nếu không một thẻ script dán vào ô
+                                 soạn thảo sẽ chạy trên trang công khai. -->
+                            <div class="rules-section-body"><%= section.content %></div>
+                        </details>
+                    <% }) %>
+                </div>
+            </div>
+        <% } %>
+
+        <!-- Related FAQ (Sprint 8, Phần 2) - chiều ngược lại của tích hợp.
+             Rules giải thích chính sách; FAQ giải thích thắc mắc thường gặp.
+             Chỉ liệt kê liên kết, KHÔNG chép nội dung FAQ sang đây. -->
+        <% if (page.relatedFaqs && page.relatedFaqs.length) { %>
+            <section class="rules-related-faq">
+                <h2 class="rules-related-title">Related questions</h2>
+                <p class="rules-related-lead">
+                    Common questions about <%= page.meta.shortLabel.toLowerCase() %> topics,
+                    answered in our Help Center.
+                </p>
+                <ul class="rules-related-list">
+                    <% page.relatedFaqs.forEach(item => { %>
+                        <li>
+                            <a href="<%= item.href %>">
+                                <span class="rules-related-q"><%= item.title %></span>
+                                <span class="rules-related-cat"><%= item.categoryLabel %></span>
+                            </a>
+                        </li>
+                    <% }) %>
+                </ul>
+                <a href="/faq" class="btn-gold-outline">Browse all FAQs</a>
+            </section>
+        <% } %>
+
+        <p class="rules-footnote">
+            Have a question these rules do not answer?
+            Check the <a href="/faq">FAQ</a>, or
+            <a href="/support/contact">contact our support team</a>.
+        </p>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/rules.js"></script>

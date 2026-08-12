@@ -1,0 +1,239 @@
+
+<%
+    // Quyền tổ chức cuộc thi lấy thẳng từ access mà attachContestAccess đã tính -
+    // view KHÔNG tự suy luận lại cấp thành viên.
+    const canHost = !!(locals.access && access.canAuthor);
+    const h = locals.hosting || {};
+    const p = locals.participating || {};
+%>
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Contest Center</h1>
+                <p class="page-subtitle">Everything you host and everything you've entered, in one place.</p>
+            </div>
+            <% if (canHost) { %>
+                <a href="/contests/new" class="btn-gold-outline">+ Host a Contest</a>
+            <% } else { %>
+                <a href="/membership" class="btn-gold-outline">Upgrade to host contests</a>
+            <% } %>
+        </div>
+
+        <% if (!canHost) { %>
+            <div class="content-card recipes-upgrade-banner" style="padding: 16px 20px;">
+                <p class="text-muted" style="margin: 0;">
+                    🔒 Your <strong><%= locals.membership && membership.planName ? membership.planName : 'Free' %></strong>
+                    plan lets you read every contest and every entry. Hosting a contest and submitting
+                    an entry are available on paid plans.
+                    <a href="/membership" class="text-link">See plans</a>.
+                </p>
+            </div>
+        <% } %>
+
+        <!-- =========================================================
+             1. CUỘC THI TÔI TỔ CHỨC
+             Chỉ đếm cuộc thi của chính người dùng - không có con số nào
+             của toàn site trên trang này.
+        ========================================================== -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-trophy"></i> Contests I Host</h3>
+
+            <div class="stats-row">
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= h.published || 0 %></span>
+                    <span class="stat-card-label">Published</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= h.draft || 0 %></span>
+                    <span class="stat-card-label">Draft</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= h.locked || 0 %></span>
+                    <span class="stat-card-label">Rejected</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= h.active || 0 %></span>
+                    <span class="stat-card-label">Active</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= h.closed || 0 %></span>
+                    <span class="stat-card-label">Closed</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= h.entriesReceived || 0 %></span>
+                    <span class="stat-card-label">Entries Received</span>
+                </div>
+            </div>
+
+            <p class="text-muted text-sm" style="margin: 14px 0 0;">
+                <% if ((h.locked || 0) > 0) { %>
+                    “Rejected” counts contests an administrator has locked — open the contest to read the reason.
+                <% } else { %>
+                    A contest is <strong>Draft</strong> until you publish it. “Rejected” means an
+                    administrator has locked it; you have none.
+                <% } %>
+                <% if ((h.upcoming || 0) > 0) { %>
+                    <%= h.upcoming %> more <%= h.upcoming === 1 ? 'is' : 'are' %> scheduled but not started.
+                <% } %>
+            </p>
+
+            <div class="card-actions">
+                <a href="/profile/contests" class="btn-gold-outline">Manage My Contests</a>
+            </div>
+        </div>
+
+        <!-- =========================================================
+             2. BÀI DỰ THI TÔI ĐÃ NỘP
+        ========================================================== -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-regular fa-star"></i> My Participation</h3>
+
+            <div class="stats-row">
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= p.submitted || 0 %></span>
+                    <span class="stat-card-label">Entries Submitted</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= p.pending || 0 %></span>
+                    <span class="stat-card-label">Pending Review</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= p.approved || 0 %></span>
+                    <span class="stat-card-label">Approved</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= p.rejected || 0 %></span>
+                    <span class="stat-card-label">Rejected</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card-value"><%= h.wins || 0 %></span>
+                    <span class="stat-card-label">Wins</span>
+                </div>
+            </div>
+
+            <div class="card-actions">
+                <a href="/profile/contest-entries" class="btn-gold-outline">View My Entries</a>
+                <a href="/contests/list" class="btn-gold-outline">Browse Contests</a>
+            </div>
+        </div>
+
+        <!-- =========================================================
+             3. LỊCH SỬ ĐOẠT GIẢI (Sprint 5)
+             Dùng lại .content-card / .info-grid / .empty-state - không thêm
+             kiểu dáng mới.
+        ========================================================== -->
+        <div class="content-card mb-24">
+            <h3 class="card-title">
+                <i class="fa-solid fa-trophy"></i> My Winning History
+                <span class="sub-tab-count"><%= (locals.wins || []).length %></span>
+            </h3>
+
+            <% if (!locals.wins || wins.length === 0) { %>
+                <div class="empty-state">
+                    <i class="fa-solid fa-trophy empty-state-icon"></i>
+                    <p class="empty-state-title">No wins yet</p>
+                    <p class="empty-state-text">
+                        Contests you place in will be listed here once judging is finished.
+                    </p>
+                    <a href="/contests/list" class="btn-gold-outline">Browse Contests</a>
+                </div>
+            <% } else { %>
+                <div class="info-grid">
+                    <% wins.forEach(w => { %>
+                        <div class="info-row">
+                            <span class="info-label">
+                                <span class="contest-badge contest-badge-rank-<%= w.rank %>"><%= w.rankLabel %></span>
+                            </span>
+                            <span class="info-value">
+                                <% if (w.contest) { %>
+                                    <a href="/contests/detail/<%= w.contest.id %>" class="text-link"><%= w.contest.title %></a>
+                                    <span class="contest-badge contest-badge-<%= w.contest.status %>"><%= w.contest.status %></span>
+                                <% } else { %>
+                                    <em>Contest no longer available</em>
+                                <% } %>
+                                <br>
+                                <span class="text-muted text-sm">
+                                    Awarded <%= w.awarded_at ? new Date(w.awarded_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'unknown' %>
+                                    <% if (w.submission) { %>
+                                        &nbsp;•&nbsp; <%= w.submission.title %>
+                                    <% } %>
+                                    <% if (w.prize) { %>
+                                        &nbsp;•&nbsp; <%= w.prize %>
+                                    <% } %>
+                                </span>
+                                <br>
+                                <% if (w.contest) { %>
+                                    <a href="/contests/detail/<%= w.contest.id %>" class="text-link text-sm">Quick View</a>
+                                    &nbsp;•&nbsp;
+                                <% } %>
+                                <a href="/profile/announcements" class="text-link text-sm">Announcement</a>
+                            </span>
+                        </div>
+                    <% }) %>
+                </div>
+            <% } %>
+        </div>
+
+        <!-- =========================================================
+             4. VIỆC CẦN LÀM - lối tắt tới đúng chỗ cần xử lý
+        ========================================================== -->
+        <div class="content-card">
+            <h3 class="card-title"><i class="fa-regular fa-circle-check"></i> Needs Your Attention</h3>
+
+            <% if ((h.total || 0) === 0 && (p.submitted || 0) === 0) { %>
+                <div class="empty-state">
+                    <i class="fa-regular fa-star empty-state-icon"></i>
+                    <p class="empty-state-title">Nothing here yet</p>
+                    <p class="empty-state-text">
+                        <% if (canHost) { %>
+                            Host your first contest, or enter one that's still open.
+                        <% } else { %>
+                            Contests you enter will show up here once you upgrade.
+                        <% } %>
+                    </p>
+                    <a href="/contests/list" class="btn-gold-outline">Browse Contests</a>
+                </div>
+            <% } else { %>
+                <div class="info-grid">
+                    <div class="info-row">
+                        <span class="info-label">Entries awaiting review</span>
+                        <span class="info-value">
+                            <% if ((h.pendingReview || 0) > 0) { %>
+                                <strong class="text-gold"><%= h.pendingReview %></strong> on your contests —
+                                an administrator approves or rejects them.
+                            <% } else { %>
+                                Nothing waiting.
+                            <% } %>
+                        </span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Unpublished drafts</span>
+                        <span class="info-value">
+                            <% if ((h.draft || 0) > 0) { %>
+                                <strong class="text-gold"><%= h.draft %></strong> contest<%= h.draft === 1 ? '' : 's' %>
+                                not visible to anyone yet.
+                                <a href="/profile/contests" class="text-link">Review drafts</a>
+                            <% } else { %>
+                                None — everything you host is published.
+                            <% } %>
+                        </span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Total views</span>
+                        <span class="info-value"><%= h.totalViews || 0 %> across your contests</span>
+                    </div>
+                </div>
+            <% } %>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/profile.js"></script>

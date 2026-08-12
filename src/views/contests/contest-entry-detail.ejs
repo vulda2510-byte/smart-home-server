@@ -1,0 +1,67 @@
+<%- include('../partials/header') %>
+
+<%
+    const author = entry.user ? (entry.user.username || 'Anonymous') : 'Anonymous';
+    const parentContest = entry.contest || null;
+    const createdAt = entry.created_at ? new Date(entry.created_at) : null;
+%>
+
+<main class="container mt-section tip-detail-page" data-entry-id="<%= entry.id %>">
+    <nav class="breadcrumb premium-breadcrumb">
+        <a href="/">Home</a> <span>/</span>
+        <a href="/contests/list">Contests</a> <span>/</span>
+        <% if (parentContest) { %>
+            <a href="/contests/detail/<%= parentContest.id %>"><%= parentContest.title %></a> <span>/</span>
+        <% } %>
+        <span class="text-muted"><%= entry.title %></span>
+    </nav>
+
+    <article>
+        <header class="tip-detail-head mt-30">
+            <div class="tip-detail-flags">
+                <% if (parentContest) { %>
+                    <span class="contest-badge contest-badge-upcoming"><%= parentContest.title %></span>
+                <% } %>
+                <span class="contest-badge contest-badge-<%= entry.status %>"><%= entry.status %></span>
+            </div>
+
+            <h1 class="tip-detail-title"><%= entry.title %></h1>
+
+            <div class="tip-detail-meta">
+                <span>by <strong><%= author %></strong></span>
+                <% if (createdAt) { %>
+                    <span class="tip-detail-meta-sep">•</span>
+                    <span><%= createdAt.toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' }) %></span>
+                <% } %>
+            </div>
+        </header>
+
+        <% if (entry.image_url) { %>
+            <figure class="tip-detail-cover">
+                <img src="<%= entry.image_url %>" alt="<%= entry.title %>"
+                     data-fallback-icon="🍽️" data-fallback-class="media-fallback">
+            </figure>
+        <% } %>
+
+        <!-- EJS <%= %> đã escape nên không có HTML nào do người dùng nhập được thực thi. -->
+        <section class="tip-detail-content"><%= entry.content || 'No description was provided for this entry.' %></section>
+    </article>
+
+    <div class="tip-detail-actions">
+        <a href="<%= parentContest ? `/contests/detail/${parentContest.id}` : '/contests/list' %>"
+           class="btn btn-outline btn-sm">← Back to the contest</a>
+
+        <% if (locals.canManage) { %>
+            <!-- Chỉ chủ bài và admin thấy nhóm nút này. Server vẫn kiểm tra lại
+                 quyền ở API, đây chỉ là lối tắt trên giao diện. -->
+            <span class="gap-buttons">
+                <a href="/contests/entries/<%= entry.id %>/edit" class="btn btn-outline btn-sm">Edit Entry</a>
+                <button type="button" id="deleteEntryDetailBtn" class="btn btn-danger btn-sm"
+                        data-entry-id="<%= entry.id %>">Withdraw Entry</button>
+            </span>
+        <% } %>
+    </div>
+</main>
+
+<script src="/js/contest-entry-detail.js"></script>
+<%- include('../partials/footer') %>

@@ -18,11 +18,24 @@ document.addEventListener("DOMContentLoaded", () => {
             const res = await fetch(`/api/v1/contests/${contestId}`);
             const result = await res.json();
 
+            /**
+             * Cuộc thi đã bị khoá: API trả 200 kèm blocked = true và KHÔNG kèm
+             * dữ liệu. Server đã vẽ trang chặn riêng nên bình thường ta không
+             * bao giờ tới được đây; guard này để nếu ai đó gọi API từ trang
+             * khác thì cũng không có gì để dựng lại.
+             */
+            if (result.blocked) {
+                document.getElementById('contestDetailSection').innerHTML =
+                    '<p class="text-muted">This contest is no longer available.</p>';
+                return;
+            }
+
             if (result.success && result.data) {
                 const contest = result.data;
                 currentRealContestId = contest.id;
                 
                 renderOverview(contest);
+                renderWinners(contest);
                 renderActionArea(contest);
                 updateLikeUI(contest.totalLikes, contest.isLiked);
                 renderComments(contest.comments);
@@ -75,12 +88,42 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    /**
+     * Quick Actions của CHỦ CUỘC THI (Sprint 3).
+     *
+     * Hiện khi và chỉ khi SERVER trả về canManage = true (chủ cuộc thi hoặc
+     * admin). Khách, thành viên thường và người tổ chức cuộc thi KHÁC không
+     * nhận được cờ này nên không bao giờ thấy thanh nút. Mọi đường ghi vẫn được
+     * server kiểm tra lại - đây chỉ là lối tắt, không phải cơ chế phân quyền.
+     */
+    function ownerActionsHtml(contest) {
+        if (!contest.canManage) return '';
+
+        const id = encodeURIComponent(contest.id);
+        // Trang Statistics nằm trong Profile nên chỉ dành cho CHỦ cuộc thi;
+        // admin có khu quản trị riêng.
+        const statsBtn = contest.isOwner
+            ? `<a href="/profile/contests/${id}/statistics" class="btn btn-outline btn-sm">Statistics</a>`
+            : '';
+
+        return `
+            <div class="owner-actions-bar">
+                <span class="owner-actions-label">You manage this contest</span>
+                <span class="owner-actions-buttons">
+                    <a href="/contests/${id}/edit" class="btn btn-outline btn-sm">Edit Contest</a>
+                    <a href="#contest-entries" class="btn btn-outline btn-sm">Manage Entries</a>
+                    ${statsBtn}
+                </span>
+            </div>`;
+    }
+
     function renderOverview(contest) {
         const typeClass = contest.type === 'offline' ? 'offline' : 'online';
         const startDate = contest.start_date ? new Date(contest.start_date).toLocaleDateString('en-US') : 'TBA';
         const endDate = contest.end_date ? new Date(contest.end_date).toLocaleDateString('en-US') : 'TBA';
 
         document.getElementById('contestDetailSection').innerHTML = `
+            ${ownerActionsHtml(contest)}
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
                 <h1 style="font-size: 2rem; font-weight: 800; margin: 0;">${contest.title}</h1>
                 <span class="badge-type ${typeClass}">${(contest.type || 'ONLINE').toUpperCase()}</span>
@@ -113,6 +156,76 @@ document.addEventListener("DOMContentLoaded", () => {
         if (scoreElem) {
             scoreElem.innerText = `SCORE: ${(contest.star_rate || 0.0).toFixed(1)} / 5.0`;
         }
+    }
+
+    /**
+     * Khối Winners (Sprint 5).
+     *
+     * Dữ liệu đến từ chính payload chi tiết (contest.winners) nên không có lượt
+     * gọi mạng thứ hai. Chưa có giải thì hiện đúng ô trống .empty-state đang
+     * dùng ở mọi nơi khác - không thêm kiểu dáng mới.
+     */
+    function renderWinners(contest) {
+        const box = document.getElementById('winnersList');
+        if (!box) return;
+
+        const winners = contest.winners || [];
+        if (winners.length === 0) {
+            box.innerHTML = `
+                <div class="empty-state">
+                    <i class="fa-solid fa-trophy empty-state-icon"></i>
+                    <p class="empty-state-title">No winners announced yet</p>
+                    <p class="empty-state-text">
+                        Results are published once the contest closes and judging is finished.
+                    </p>
+                </div>`;
+            return;
+        }
+
+        // Ảnh đại diện người thắng (Winner profile). Chưa có ảnh -> chữ cái đầu,
+        // cùng khuôn placeholder mà mọi nơi khác trên site đang dùng.
+        const winnerAvatar = w => {
+            const name = w.user ? (w.user.displayName || w.user.username) : 'Winner';
+            if (w.user && w.user.avatarUrl) {
+                return `<img src="${escapeHtml(w.user.avatarUrl)}" alt="" class="contest-winner-avatar"
+                             data-fallback-icon="🏆" data-fallback-class="contest-winner-avatar contest-winner-avatar-fallback">`;
+            }
+            return `<span class="contest-winner-avatar contest-winner-avatar-fallback">${escapeHtml(name.charAt(0).toUpperCase())}</span>`;
+        };
+
+        box.innerHTML = `
+            <div class="contest-winners-list">
+                ${winners.map(w => `
+                    <div class="contest-winner-row${w.isRevoked ? ' is-revoked' : ''}">
+                        <span class="contest-badge contest-badge-rank-${w.rank}">
+                            ${escapeHtml(w.rankLabel)}
+                        </span>
+                        ${winnerAvatar(w)}
+                        <div class="contest-winner-main">
+                            <h4 class="contest-winner-title">
+                                ${w.submission
+                                    ? `<a href="/contests/entries/detail/${encodeURIComponent(w.submission.id)}">${escapeHtml(w.submission.title)}</a>`
+                                    : '<em>Entry no longer available</em>'}
+                            </h4>
+                            <p class="meta-text">
+                                by ${escapeHtml(w.user ? (w.user.displayName || `@${w.user.username}`) : 'unknown')}
+                                ${w.awarded_at ? ` &nbsp;•&nbsp; awarded ${escapeHtml(formatShortDate(w.awarded_at) || '')}` : ''}
+                                ${w.prize ? ` &nbsp;•&nbsp; ${escapeHtml(w.prize)}` : ''}
+                            </p>
+                            ${w.isRevoked
+                                // Giải bị thu hồi vẫn nằm lại trong lịch sử cuộc
+                                // thi - chỉ ghi rõ trạng thái thay vì xoá dòng.
+                                ? `<p class="contest-winner-revoked">
+                                       <span class="contest-badge contest-badge-rejected">Winner revoked</span>
+                                       ${w.revokeReason ? ` ${escapeHtml(w.revokeReason)}` : ''}
+                                   </p>`
+                                : (isUserLoggedIn
+                                    ? `<a href="/profile/announcements" class="text-link contest-winner-announcement-link">View announcement</a>`
+                                    : '')}
+                        </div>
+                    </div>
+                `).join('')}
+            </div>`;
     }
 
     function renderActionArea(contest) {

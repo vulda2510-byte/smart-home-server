@@ -10,8 +10,41 @@
     font-family: inherit;
 }
 
-/* Utilities Layout */
-.container {
+/* Utilities Layout
+   ------------------------------------------------------------------
+   Sprint G: quy tắc này TRƯỚC ĐÂY khai báo trần cho `.container` dùng chung
+   của cả website (`.container { max-width: 1200px; padding: 0 20px; }`).
+
+   Vì style.css nạp contests.css ở dòng 12 - SAU layout.css (dòng 3) là nơi
+   định nghĩa khung chung thật (`max-width: 1440px; padding: 0 40px`) - nên
+   con số của riêng module Contest thắng ở MỌI trang: header, footer, Home,
+   Recipes, Membership, FAQ, Rules, About, Profile, khu quản trị... Đo trên
+   trình duyệt thật ở khổ 1920px: khung nội dung toàn site chỉ rộng 1200px.
+
+   Nay giới hạn đúng vào các trang Contest. Danh sách dưới đây lấy từ chính
+   DOM của từng view trong src/views/contests/, chia làm hai nhóm:
+
+   - Bốn trang có .container LỒNG BÊN TRONG thẻ <main> (contests.ejs,
+     contests-list.ejs, contest-detail.ejs + contest-blocked.ejs,
+     winners.ejs) -> dùng bộ chọn hậu duệ.
+   - Hai trang mà chính thẻ <main> mang luôn class .container
+     (contest-form.ejs, contest-entry-form.ejs) -> dùng bộ chọn hai lớp.
+
+   KHÔNG đưa .tip-detail-page vào danh sách: class đó do contest-entry-detail
+   dùng CHUNG với trang chi tiết Cooking Tips (src/views/recipes/tip-detail),
+   nên ghim nó ở 1200px sẽ giữ lại đúng lỗi này cho một trang không thuộc
+   module Contest.
+
+   Các quy tắc CHUNG khác trong tệp này (.mt-section, .text-muted,
+   .section-title, .card-img span...) cũng đang rò rỉ ra toàn site theo cùng
+   một cách, nhưng KHÔNG đụng tới ở đây - ngoài phạm vi việc đang làm, và
+   mỗi cái cần kiểm chứng riêng.
+   ------------------------------------------------------------------ */
+.contests-page .container,
+.contests-list-page .container,
+.contest-detail-page .container,
+.winners-page .container,
+.container.contest-form-page {
     max-width: 1200px;
     margin: 0 auto;
     padding: 0 20px;
@@ -295,7 +328,7 @@
    6. CTA BANNER
    ------------------------------------------ */
 .cta-banner {
-    background-color: #fafafa;
+    background-color: #ffffff;
     border: 1px solid #000000 !important;
     border-radius: 8px;
     padding: 40px 20px;
@@ -304,6 +337,7 @@
 
 .cta-banner .section-title {
     margin-bottom: 10px;
+    color: black;
 }
 
 /* ------------------------------------------
@@ -327,6 +361,7 @@
     background-color: #d4af37;
     color: #000000;
     border: 1px solid #d4af37;
+    margin-bottom: 40px;
 }
 
 .btn-primary:hover {
@@ -337,14 +372,12 @@
 }
 
 .btn-outline {
-    background-color: transparent;
     color: #000000;
     border: 1.5px solid #000000;
 }
 
 .btn-outline:hover {
-    background-color: #000000;
-    color: #ffffff;
+    color: #000000;
 }
 
 .btn-sm {

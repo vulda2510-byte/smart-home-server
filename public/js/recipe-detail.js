@@ -6,6 +6,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!recipeId) return;
 
+    // Server đã render sẵn trạng thái khoá (công thức dành cho thành viên).
+    // Không gọi API nữa: HTML hiện tại cố tình không chứa nguyên liệu/các bước.
+    const pageEl = document.querySelector('.recipe-detail-page');
+    if (pageEl?.dataset.locked === 'true') return;
+
     let currentCategory = '';
 
     // Hàm chuẩn hóa đường dẫn URL ảnh
@@ -25,14 +30,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (response.ok && data.success) {
                 const recipe = data.data;
-                currentCategory = recipe.category_name || recipe.category || 'MAINS';
-                
+                // categories là quan hệ N-N (as: 'categories') từ Repository.
+                // Giữ lại cả slug để lọc bài liên quan và name để hiển thị.
+                const primaryCategory = Array.isArray(recipe.categories) && recipe.categories.length
+                    ? recipe.categories[0]
+                    : null;
+                currentCategory = {
+                    slug: primaryCategory ? primaryCategory.slug : '',
+                    name: primaryCategory ? primaryCategory.name : 'GENERAL'
+                };
+                recipe.__categoryName = currentCategory.name;
+
                 renderHeroAndStats(recipe);
                 renderIngredients(recipe.ingredients);
                 renderInstructions(recipe.instructions || recipe.steps || recipe.recipe_steps);
                 renderChefInfo(recipe.User || recipe.author || recipe.user);
                 
                 loadRelatedRecipes(currentCategory);
+            } else if (response.status === 403 && data.locked) {
+                // Dự phòng khi trang được mở mà server chưa đánh dấu locked
+                // (vd subscription hết hạn giữa chừng): quay lại trang detail
+                // để server render đúng màn hình mời nâng cấp.
+                window.location.reload();
             } else {
                 showErrorPage('Recipe not found in culinary system.');
             }
@@ -47,7 +66,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('breadcrumbCurrent').innerText = recipe.title || 'Recipe Detail';
         document.getElementById('recipeTitle').innerText = recipe.title || 'Untitled Recipe';
         document.getElementById('recipeBadge').innerText = recipe.difficulty || 'Medium';
-        document.getElementById('recipeCategory').innerText = (recipe.category_name || recipe.category || 'MAINS').toUpperCase();
+        document.getElementById('recipeCategory').innerText = (recipe.__categoryName || 'GENERAL').toUpperCase();
         document.getElementById('recipeDescription').innerText = recipe.description || 'No description available.';
 
         // 2. Xử lý hiển thị Ảnh chính (Hero Image)
@@ -58,13 +77,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (imageBox) {
             if (formattedUrl) {
                 imageBox.innerHTML = `
-                    <img src="${formattedUrl}" 
-                         alt="${recipe.title}" 
-                         style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px;" 
-                         onerror="this.onerror=null; this.parentElement.innerHTML='<span class=\\'text-muted\\'>🍳 ${recipe.title}</span>';">
+                    <img src="${escapeHtml(formattedUrl)}"
+                         alt="${escapeHtml(recipe.title)}"
+                         style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px;"
+                         onerror="this.onerror=null; this.parentElement.textContent='🍳';">
                 `;
             } else {
-                imageBox.innerHTML = `<span class="text-muted">🍳 ${recipe.title}</span>`;
+                imageBox.innerHTML = `<span class="text-muted">🍳 ${escapeHtml(recipe.title)}</span>`;
             }
         }
 
@@ -102,7 +121,7 @@ document.addEventListener('DOMContentLoaded', () => {
             html += `
                 <label class="form-checkbox-group ingredient-item" style="cursor: pointer; display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
                     <input type="checkbox" class="ingredient-check" style="width: 18px; height: 18px;"> 
-                    <span class="ingredient-text">${item.trim()}</span>
+                    <span class="ingredient-text">${escapeHtml(item.trim())}</span>
                 </label>
             `;
         });
@@ -149,8 +168,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="card-body flex-row align-start" style="display: flex; gap: 20px; padding: 20px;">
                         <div class="step-number" style="background: var(--primary-color, #ff5a5f); color: white; border-radius: 50%; width: 35px; height: 35px; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0;">${index + 1}</div>
                         <div class="step-content">
-                            <strong style="font-size: 1.1rem; display: block; margin-bottom: 5px;">${stepTitle}</strong>
-                            <p class="text-muted" style="margin: 0; line-height: 1.5;">${stepBody}</p>
+                            <strong style="font-size: 1.1rem; display: block; margin-bottom: 5px;">${escapeHtml(stepTitle)}</strong>
+                            <p class="text-muted" style="margin: 0; line-height: 1.5;">${escapeHtml(stepBody)}</p>
                         </div>
                     </div>
                 </div>
@@ -176,8 +195,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const grid = document.getElementById('relatedRecipesGrid');
         if (!grid) return;
 
+        // Không có danh mục thì không có khái niệm "bài liên quan".
+        if (!category || !category.slug) {
+            grid.innerHTML = '<p class="text-muted text-center" style="grid-column: 1 / -1;">No related masterpieces in this category yet.</p>';
+            return;
+        }
+
         try {
-            const response = await fetch(`/api/v1/recipes?category=${encodeURIComponent(category)}`);
+            // API tự lọc theo quyền người xem nên danh sách này không lộ bài premium.
+            const response = await fetch(`/api/v1/recipes?category=${encodeURIComponent(category.slug)}&limit=4`, {
+                credentials: 'same-origin'
+            });
             const data = await response.json();
 
             if (response.ok && data.success && Array.isArray(data.data) && data.data.length > 0) {
@@ -194,21 +222,21 @@ document.addEventListener('DOMContentLoaded', () => {
                     const cookTime = (item.cook_time_minutes || item.cooking_time || 30) + ' mins';
                     
                     const imgHtml = imgUrl 
-                        ? `<img src="${imgUrl}" alt="${item.title}" style="width:100%; height:100%; object-fit:cover;" onerror="this.onerror=null; this.parentElement.innerHTML='<span>🍲 ${item.title}</span>';">`
-                        : `<span>🍲 ${item.title}</span>`;
+                        ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(item.title)}" style="width:100%; height:100%; object-fit:cover;" onerror="this.onerror=null; this.parentElement.textContent='🍲';">`
+                        : `<span>🍲 ${escapeHtml(item.title)}</span>`;
 
                     html += `
                         <div class="card recipe-card">
                             <div class="image-placeholder card-img">${imgHtml}</div>
                             <div class="card-body">
-                                <h3>${item.title}</h3>
+                                <h3>${escapeHtml(item.title)}</h3>
                                 <div class="recipe-meta flex-row mt-10">
-                                    <span class="badge">${item.difficulty || 'Medium'}</span>
+                                    <span class="badge">${escapeHtml(item.difficulty || 'Medium')}</span>
                                     <span class="meta-text">${cookTime}</span>
                                 </div>
                             </div>
                             <div class="card-footer flex-between mt-15">
-                                <span class="category-label text-muted">${(item.category_name || category).toUpperCase()}</span>
+                                <span class="category-label text-muted">${escapeHtml(category.name).toUpperCase()}</span>
                                 <a href="/recipes/detail/${item.id}" class="btn btn-outline btn-sm">View Recipe</a>
                             </div>
                         </div>
@@ -315,7 +343,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function showErrorPage(message) {
         document.body.innerHTML = `
             <div class="container text-center" style="padding: 100px 0;">
-                <h2 class="text-danger">${message}</h2>
+                <h2 class="text-danger">${escapeHtml(message)}</h2>
                 <a href="/recipes" class="btn btn-primary mt-15">Return to Gallery</a>
             </div>`;
     }

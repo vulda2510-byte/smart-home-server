@@ -1,0 +1,112 @@
+<%- include('partials/header') %>
+
+<!-- About Us - cửa vào công khai của Support Center (Sprint 7, Phần 1).
+     Mọi nội dung dưới đây do about.service đưa xuống; view chỉ vẽ. Không có
+     email, đường dẫn mạng xã hội hay tên công ty nào ghi cứng trong markup. -->
+<!-- Thẻ bọc là <div> chứ không phải <main>: header.ejs đã mở sẵn
+     <main class="main-content"> và footer.ejs đóng nó. -->
+<div class="about-page">
+
+    <!-- 1. Giới thiệu website -->
+    <section class="about-hero">
+        <div class="container">
+            <p class="about-eyebrow"><%= introduction.siteName %> &middot; <%= introduction.tagline %></p>
+            <h1 class="about-title"><%= introduction.headline %></h1>
+            <% introduction.paragraphs.forEach(text => { %>
+                <p class="about-lead"><%= text %></p>
+            <% }) %>
+        </div>
+    </section>
+
+    <div class="container about-container">
+
+        <!-- 2. Sứ mệnh / Tầm nhìn -->
+        <section class="about-section">
+            <h2 class="about-section-title">Mission &amp; Vision</h2>
+            <div class="about-grid-2">
+                <article class="about-panel">
+                    <h3 class="about-panel-title">Mission</h3>
+                    <p class="about-panel-text"><%= missionVision.mission %></p>
+                </article>
+                <article class="about-panel">
+                    <h3 class="about-panel-title">Vision</h3>
+                    <p class="about-panel-text"><%= missionVision.vision %></p>
+                </article>
+            </div>
+
+            <ul class="about-values">
+                <% missionVision.values.forEach(value => { %>
+                    <li class="about-value">
+                        <strong class="about-value-title"><%= value.title %></strong>
+                        <span class="about-value-text"><%= value.description %></span>
+                    </li>
+                <% }) %>
+            </ul>
+        </section>
+
+        <!-- 3. Support Center - hai thẻ chức năng.
+             Danh sách sinh từ service nên khi đường dẫn đổi thì chỉ sửa một chỗ. -->
+        <section class="about-section" id="support-center">
+            <h2 class="about-section-title">Support Center</h2>
+            <p class="about-section-sub">Choose the right channel so we can respond to you as quickly as possible.</p>
+
+            <div class="about-grid-2 support-cards">
+                <% supportCards.forEach(card => { %>
+                    <a class="support-card" href="<%= card.href %>" data-support-card="<%= card.key %>">
+                        <h3 class="support-card-title"><%= card.title %></h3>
+                        <p class="support-card-text"><%= card.summary %></p>
+                        <span class="support-card-cta"><%= card.cta %> &rarr;</span>
+                    </a>
+                <% }) %>
+            </div>
+        </section>
+
+        <!-- 4. Thông tin doanh nghiệp + liên hệ -->
+        <section class="about-section">
+            <h2 class="about-section-title">Business Information</h2>
+            <div class="about-grid-2">
+                <dl class="about-facts">
+                    <dt>Legal Name</dt>
+                    <dd><%= business.legalName %></dd>
+                    <dt>Trading Name</dt>
+                    <dd><%= business.tradingName %></dd>
+                    <dt>Registration Number</dt>
+                    <dd><%= business.registrationNumber %></dd>
+                    <dt>Founded</dt>
+                    <dd><%= business.foundedYear %></dd>
+                </dl>
+
+                <dl class="about-facts">
+                    <dt>Address</dt>
+                    <dd><%= business.address %></dd>
+                    <dt>Hotline</dt>
+                    <dd><%= business.hotline %></dd>
+                    <dt>Business Hours</dt>
+                    <dd><%= business.businessHours %></dd>
+                    <dt>Support Email</dt>
+                    <dd>
+                        <a class="about-support-email" href="mailto:<%= supportEmail %>"><%= supportEmail %></a>
+                    </dd>
+                </dl>
+            </div>
+
+            <% if (socialLinks.length) { %>
+                <div class="about-socials">
+                    <span class="about-socials-label">Follow Us</span>
+                    <ul class="about-social-list">
+                        <% socialLinks.forEach(link => { %>
+                            <li>
+                                <a class="about-social-link" href="<%= link.url %>"
+                                   target="_blank" rel="noopener noreferrer"
+                                   data-social="<%= link.key %>"><%= link.label %></a>
+                            </li>
+                        <% }) %>
+                    </ul>
+                </div>
+            <% } %>
+        </section>
+
+    </div>
+</div>
+
+<%- include('partials/footer') %>

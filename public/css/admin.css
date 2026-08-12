@@ -1,0 +1,300 @@
+/* public/css/admin.css
+   Khu Quản trị. File này được style.css @import từ trước nhưng CHƯA TỪNG tồn tại
+   (404 trên mọi trang) - nay tạo thật.
+
+   Nguyên tắc: KHÔNG định nghĩa lại layout, card, nút hay bảng màu. Khu admin
+   dùng lại .dashboard-wrapper / .member-sidebar / .content-card / .btn-gold-*
+   của Profile; dưới đây chỉ là phần bổ sung riêng cho admin. */
+
+/* ---------- Nhóm "Administration" trong sidebar dùng chung ---------- */
+.sidebar-nav-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.12);
+    margin: 18px 0 12px;
+}
+
+.sidebar-nav-label {
+    display: block;
+    padding: 0 4px 8px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--primary-color);
+    opacity: 0.85;
+}
+
+/* ---------- Ô hành động nhanh trên Dashboard ---------- */
+.admin-quick-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+}
+
+.admin-quick-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px 18px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-alt);
+    text-decoration: none;
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.admin-quick-tile:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(197, 160, 89, 0.14);
+}
+
+.admin-quick-title {
+    font-weight: 700;
+    color: var(--text-color);
+}
+
+.admin-quick-text {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+}
+
+/* ---------- Bộ lọc ---------- */
+.admin-search {
+    margin-bottom: 16px;
+}
+
+.admin-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 14px;
+}
+
+.admin-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.admin-field-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.admin-field select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--white);
+    color: var(--text-color);
+    font-size: 0.9rem;
+}
+
+.admin-field select:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.18);
+}
+
+.admin-field-actions {
+    justify-content: flex-end;
+}
+
+/* ---------- Dòng công thức ---------- */
+.admin-recipe-row {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.admin-recipe-row:last-child {
+    border-bottom: none;
+}
+
+.admin-recipe-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.admin-recipe-title {
+    margin: 0 0 4px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-color);
+}
+
+.admin-recipe-title a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.admin-recipe-title a:hover {
+    color: var(--primary-color);
+}
+
+.admin-recipe-meta {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.admin-recipe-flags {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.admin-recipe-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.admin-recipe-actions .select-tier {
+    padding: 7px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--white);
+    font-size: 0.84rem;
+    max-width: 230px;
+}
+
+/* Nút bật/tắt "Featured" - dùng lại ngôn ngữ vàng gold của site */
+.btn-toggle-featured {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-toggle-featured:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+.btn-toggle-featured.is-on {
+    border-color: var(--primary-color);
+    background: rgba(197, 160, 89, 0.12);
+    color: var(--primary-hover);
+}
+
+/* ---------- Phân trang ---------- */
+.admin-pagination {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+}
+
+.admin-page-btn {
+    min-width: 38px;
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--white);
+    color: var(--text-color);
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.admin-page-btn:hover:not(:disabled) {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+.admin-page-btn.is-active {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: var(--white);
+}
+
+.admin-page-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* ---------- Câu hỏi FAQ chờ trả lời ---------- */
+.admin-faq-item {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.admin-faq-item:last-child {
+    border-bottom: none;
+}
+
+.admin-faq-question {
+    margin: 0 0 4px;
+    color: var(--text-color);
+}
+
+.admin-faq-meta {
+    margin: 0 0 10px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.answer-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-start;
+}
+
+.answer-form textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    resize: vertical;
+}
+
+.answer-form textarea:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.18);
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 768px) {
+    .admin-recipe-head,
+    .admin-recipe-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .admin-recipe-actions .select-tier,
+    .admin-recipe-actions > * {
+        max-width: none;
+        width: 100%;
+    }
+
+    .admin-filter-grid {
+        grid-template-columns: 1fr;
+    }
+}

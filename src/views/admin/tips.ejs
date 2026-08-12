@@ -1,0 +1,99 @@
+<!-- admin.css đã được style.css @import sẵn nên không link lại ở đây. -->
+
+<%- include('../partials/header') %>
+
+<!-- Cùng layout, cùng sidebar, cùng class với Recipe Management. -->
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Tip Management</h1>
+                <p class="page-subtitle">
+                    Every cooking tip on the site, including drafts by other members.
+                    Tips are free to read for all visitors — only publishing is restricted.
+                </p>
+            </div>
+            <a href="/tips/new" class="btn-gold-solid">+ New Tip</a>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-card">
+                <span class="stat-card-value" id="tipStatTotal">—</span>
+                <span class="stat-card-label">Matching tips</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="tipStatShown">—</span>
+                <span class="stat-card-label">Shown on this page</span>
+            </div>
+        </div>
+
+        <!-- Bộ lọc: mọi lựa chọn sinh từ DB (categories) hoặc model (status) -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-filter"></i> Search &amp; Filter</h3>
+
+            <div class="search-input-group admin-search">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="adminTipSearchInput"
+                       placeholder="Search by title, tip content or author…">
+            </div>
+
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Status</span>
+                    <select id="adminTipStatusFilter">
+                        <option value="">Any status</option>
+                        <% statusOptions.forEach(st => { %>
+                            <option value="<%= st %>"><%= st %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Featured</span>
+                    <select id="adminTipFeaturedFilter">
+                        <option value="">Any tip</option>
+                        <option value="true">Featured only</option>
+                        <option value="false">Not featured</option>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Category</span>
+                    <select id="adminTipCategoryFilter">
+                        <option value="">Any category</option>
+                        <% (categories || []).forEach(cat => { %>
+                            <option value="<%= cat.slug %>"><%= cat.name %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Sort</span>
+                    <select id="adminTipSortFilter">
+                        <option value="newest">Newest first</option>
+                        <option value="oldest">Oldest first</option>
+                        <option value="featured">Featured first</option>
+                    </select>
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="adminTipResetFilters" class="btn-gold-outline">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div id="adminTipsList">
+                <div class="empty-state">
+                    <i class="fa-regular fa-hourglass empty-state-icon"></i>
+                    <p class="empty-state-title">Loading tips…</p>
+                </div>
+            </div>
+            <div id="adminTipPagination" class="admin-pagination"></div>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<!-- Danh sách trạng thái cho ô đổi nhanh trên từng dòng (đọc từ model) -->
+<script id="tipStatusOptionsData" type="application/json"><%- JSON.stringify(statusOptions || []) %></script>
+<script src="/js/admin-tips.js"></script>

@@ -7,16 +7,40 @@
 @import url('register.css');
 @import url('membership.css');
 @import url('recipes.css');
+@import url('recipe-access.css');
 @import url('recipe-detail.css');
 @import url('contests.css');
+@import url('contest.css');
+@import url('contest-list.css');
+@import url('contest-detail.css');
+@import url('tips.css');
 @import url('profile.css');
+@import url('member-dashboard.css');
 @import url('dashboard.css');
 @import url('admin.css');
+@import url('checkout.css');
+@import url('checkout-success.css');
+@import url('notify.css');
+@import url('winners.css');
+@import url('announcements.css');
+@import url('about.css');
+@import url('feedback.css');
+/* Sau feedback.css: trang Contact dùng lại vỏ chung ở đó và chỉ ghi đè phần
+   riêng của mình (chủ đề, cột trạng thái trả lời). */
+@import url('contact.css');
+/* Sprint 7 Phần 4: trang tổng Support Center + khối lịch sử (.st-*) dùng chung
+   cho Profile lẫn khu quản trị. */
+@import url('support-center.css');
+/* Sprint 8 Phần 1: module Rule dùng chung (trang công khai + phần riêng của
+   trang quản trị). */
+@import url('rules.css');
+/* Sprint 8 Phần 2: FAQ Center (trang công khai + phần riêng của trang quản trị,
+   và khối "Related FAQ" hiển thị trên trang Rules). */
+@import url('faq.css');
+/* Sprint 10 Part 1: Membership Admin Center (Dashboard, Subscription
+   Management, Member Detail). */
+@import url('membership-admin.css');
+/* Epic 1 Sprint C Phần 3: Moderation Dashboard (chỉ phần riêng của trang - vỏ
+   trang dùng lại admin.css/profile.css). */
+@import url('moderation.css');
 @import url('responsive.css');
-@import url(contest-list.css);
-@import url(contest-detail.css);
-@import url(checkout-success.css);
-@import url(notify.css);
-@import url(winners.css);
-@import url(checkout.css);
-

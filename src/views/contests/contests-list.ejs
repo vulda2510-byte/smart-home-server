@@ -1,0 +1,132 @@
+<%- include('../partials/header') %>
+
+<main class="contests-list-page"
+      data-can-author="<%= access && access.canAuthor ? 'true' : 'false' %>"
+      data-is-admin="<%= access && access.isAdmin ? 'true' : 'false' %>">
+
+    <!-- Hero: giữ nguyên nhận diện sẵn có của khu Contest -->
+    <section class="contests-list-hero">
+        <div class="container-wide">
+            <span class="sub-gold-title">EXCLUSIVE COMPETITIONS</span>
+            <h1>Culinary Contest Directory</h1>
+            <p>Explore our prestigious lineup of live challenges, online contests, and elite culinary showdowns.</p>
+        </div>
+    </section>
+
+    <div class="container mt-section">
+
+        <!-- Lối vào form tạo: cùng khuôn với "+ New Recipe" / "+ New Tip" -->
+        <% if (access && access.canAuthor) { %>
+            <div class="flex-between">
+                <span class="text-muted text-sm">Signed in as <strong><%= access.planName %></strong></span>
+                <a href="/contests/new" class="btn btn-primary btn-sm">+ New Contest</a>
+            </div>
+        <% } else if (access && access.isAuthenticated) { %>
+            <section class="card p-20 text-center recipes-upgrade-banner">
+                <p class="text-muted" style="margin: 0 0 12px;">
+                    🔒 You are browsing as <strong><%= access.planName %></strong>.
+                    Hosting your own contest requires a paid plan.
+                </p>
+                <div class="gap-buttons flex-center">
+                    <a href="/membership" class="btn btn-primary btn-sm">View Membership Plans</a>
+                </div>
+            </section>
+        <% } %>
+
+        <!-- Bộ lọc: cùng NGÔN NGỮ THỊ GIÁC với Recipes/Tips (nhãn nhóm SEARCH ->
+             FILTERS, ô có khung bo góc, kính lúp vẽ bằng SVG nội tuyến), nhưng
+             phần BỐ CỤC dùng class mang tiền tố .contest- vì ba tên chung
+             .filter-group / .filter-controls-row / .filter-dropdowns đã có chủ
+             ở nơi khác và sẽ đá nhau - xem ghi chú trong contest-list.css.
+
+             Mọi id (contestSearchInput, contestCategoryFilterGroup,
+             contestStatusFilter, contestTypeFilter, contestSortFilter), class
+             .contest-category-pill và cặp .btn-primary/.btn-outline mà
+             contest-list.js bám vào đều giữ nguyên; tham số truy vấn, cách lọc
+             và phân trang không đổi một chữ. -->
+        <section class="recipes-filters-premium filters-panel contest-filters mt-30">
+            <div class="contest-filter-field contest-filter-search">
+                <label class="filter-label" for="contestSearchInput">Search</label>
+                <div class="filter-search-bar search-affordance">
+                    <!-- Kính lúp vẽ thẳng bằng SVG, tô theo currentColor: trang
+                         công khai không nạp bộ icon nào nên không thêm thư viện
+                         mới chỉ vì một biểu tượng. Giống hệt trang Recipes. -->
+                    <svg class="search-icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7"></circle>
+                        <path d="M20 20l-3.5-3.5"></path>
+                    </svg>
+                    <input type="text" id="contestSearchInput" class="form-input search-premium"
+                           placeholder="Search contests, rules, locations, or hosts..."
+                           aria-label="Search contests">
+                </div>
+            </div>
+
+            <div class="contest-filter-group">
+                <span class="contest-filter-group-label">Filters</span>
+
+                <!-- Danh mục dùng CHUNG bảng categories với Recipes/Tips. Vẫn là
+                     các nút bấm như cũ, chỉ đổi cách trình bày. -->
+                <div class="contest-filter-field contest-filter-field-categories">
+                    <span class="filter-label">Category</span>
+                    <div id="contestCategoryFilterGroup" class="contest-category-row" role="group"
+                         aria-label="Filter contests by category">
+                        <button class="btn btn-primary btn-sm contest-category-pill active" data-category="">ALL</button>
+                        <% (categories || []).forEach(cat => { %>
+                            <button class="btn btn-outline btn-sm contest-category-pill" data-category="<%= cat.slug %>">
+                                <%= cat.name.toUpperCase() %>
+                            </button>
+                        <% }) %>
+                    </div>
+                </div>
+
+                <div class="contest-filter-fields">
+                    <div class="contest-filter-field">
+                        <label class="filter-label" for="contestStatusFilter">Status</label>
+                        <select id="contestStatusFilter" class="form-input select-premium" aria-label="Filter by status">
+                            <option value="">Any Status</option>
+                            <% (statusOptions || []).forEach(st => { %>
+                                <option value="<%= st %>"><%= st.charAt(0).toUpperCase() + st.slice(1) %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                    <div class="contest-filter-field">
+                        <label class="filter-label" for="contestTypeFilter">Type</label>
+                        <select id="contestTypeFilter" class="form-input select-premium" aria-label="Filter by type">
+                            <option value="">Any Type</option>
+                            <% (typeOptions || []).forEach(tp => { %>
+                                <option value="<%= tp %>"><%= tp.charAt(0).toUpperCase() + tp.slice(1) %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                    <!-- Bỏ tiền tố "Sort By:" trong từng lựa chọn: nay đã có nhãn
+                         "Sort by" nằm trên ô, để nguyên sẽ đọc thành "Sort by /
+                         Sort By: Newest". Chỉ là chữ hiển thị - các value
+                         (newest/oldest/closing_soon/recently_updated) giữ nguyên. -->
+                    <div class="contest-filter-field">
+                        <label class="filter-label" for="contestSortFilter">Sort by</label>
+                        <select id="contestSortFilter" class="form-input select-premium" aria-label="Sort contests">
+                            <option value="newest">Newest</option>
+                            <option value="oldest">Oldest</option>
+                            <option value="closing_soon">Closing Soon</option>
+                            <option value="recently_updated">Recently Updated</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="divider mt-30"></div>
+
+        <!-- Lưới thẻ: kế thừa .recipes-grid, chỉ thêm .contests-grid cho breakpoint -->
+        <section id="contestsGridContainer" class="recipes-grid contests-grid mt-30" aria-live="polite">
+            <p class="text-muted text-center w-100" style="grid-column: 1/-1;">Loading prestigious contests...</p>
+        </section>
+
+        <!-- Phân trang: cùng .pagination-wrapper với Recipes -->
+        <section id="contestPaginationWrapper" class="pagination-wrapper mt-section flex-center"></section>
+    </div>
+</main>
+
+<script src="/js/contest-list.js"></script>
+<%- include('../partials/footer') %>

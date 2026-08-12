@@ -1,0 +1,81 @@
+<%- include('../partials/header') %>
+
+<%
+    // Chỉ tính toán phục vụ HIỂN THỊ - không có quy tắc nghiệp vụ nào ở đây.
+    const tipAuthor = tip.author ? (tip.author.username || 'James Thew') : 'James Thew';
+    const tipCategories = tip.categories || [];
+    const createdAt = tip.created_at ? new Date(tip.created_at) : null;
+    const wordCount = String(tip.content || '').trim().split(/\s+/).filter(Boolean).length;
+    const readMinutes = Math.max(1, Math.round(wordCount / 200));
+%>
+
+<main class="container mt-section tip-detail-page" data-tip-id="<%= tip.id %>">
+    <nav class="breadcrumb premium-breadcrumb">
+        <a href="/">Home</a> <span>/</span>
+        <a href="/recipes">Recipes</a> <span>/</span>
+        <a href="/recipes#cooking-tips">Cooking Tips</a> <span>/</span>
+        <span class="text-muted"><%= tip.title %></span>
+    </nav>
+
+    <article>
+        <!-- ===== Đầu trang: nhóm metadata gọn thành 2 hàng rõ ràng =====
+             Hàng 1: danh mục + huy hiệu trạng thái
+             Hàng 2 (dưới tiêu đề): tác giả • ngày đăng • thời gian đọc -->
+        <header class="tip-detail-head mt-30">
+            <div class="tip-detail-flags">
+                <% tipCategories.forEach(cat => { %>
+                    <span class="tip-badge tip-badge-latest"><%= cat.name %></span>
+                <% }) %>
+                <% if (tip.is_featured) { %>
+                    <span class="tip-badge tip-badge-featured">Featured</span>
+                <% } %>
+                <% if (tip.status !== 'published') { %>
+                    <span class="tip-badge tip-badge-draft"><%= tip.status %></span>
+                <% } %>
+            </div>
+
+            <h1 class="tip-detail-title"><%= tip.title %></h1>
+
+            <div class="tip-detail-meta">
+                <span>by <strong><%= tipAuthor %></strong></span>
+                <% if (createdAt) { %>
+                    <span class="tip-detail-meta-sep">•</span>
+                    <span><%= createdAt.toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' }) %></span>
+                <% } %>
+                <span class="tip-detail-meta-sep">•</span>
+                <span><%= readMinutes %> min read</span>
+            </div>
+        </header>
+
+        <!-- Ảnh bìa: khung cố định tỉ lệ, ảnh hỏng sẽ được dom-utils.js thay
+             bằng ô giữ chỗ thay vì hiện biểu tượng ảnh vỡ. Không có ảnh thì
+             không render khung nào cả (tip là nội dung chữ). -->
+        <% if (tip.thumbnail_url) { %>
+            <figure class="tip-detail-cover">
+                <img src="<%= tip.thumbnail_url %>" alt="<%= tip.title %>"
+                     data-fallback-icon="💡" data-fallback-class="media-fallback">
+            </figure>
+        <% } %>
+
+        <!-- EJS <%= %> đã escape nên không có HTML nào do người dùng nhập
+             được thực thi. white-space: pre-wrap giữ đúng xuống dòng đã gõ. -->
+        <section class="tip-detail-content"><%= tip.content %></section>
+    </article>
+
+    <div class="tip-detail-actions">
+        <a href="/recipes#cooking-tips" class="btn btn-outline btn-sm">← All cooking tips</a>
+
+        <% if (locals.canManage) { %>
+            <!-- Chỉ chủ sở hữu và admin thấy nhóm nút này. Server vẫn kiểm tra
+                 lại quyền ở API, đây chỉ là lối tắt trên giao diện. -->
+            <span class="gap-buttons">
+                <a href="/tips/<%= tip.id %>/edit" class="btn btn-outline btn-sm">Edit Tip</a>
+                <button type="button" id="deleteTipBtn" class="btn btn-danger btn-sm"
+                        data-tip-id="<%= tip.id %>">Delete Tip</button>
+            </span>
+        <% } %>
+    </div>
+</main>
+
+<script src="/js/tip-detail.js"></script>
+<%- include('../partials/footer') %>

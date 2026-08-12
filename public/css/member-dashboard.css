@@ -134,6 +134,40 @@ body {
     border-left-color: var(--gold-primary);
 }
 
+/* Menu con (hiện chỉ Contest Center dùng).
+   Dùng lại đúng bảng màu / bo góc / hiệu ứng của .nav-item-link, chỉ thụt vào
+   và nhỏ hơn một bậc - không tạo thêm ngôn ngữ thiết kế thứ hai. */
+.sidebar-subnav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 2px 0 4px 0;
+    padding-left: 27px; /* thẳng hàng với nhãn của mục cha (3px viền + 14px đệm + ...) */
+    border-left: 1px solid var(--border-color, rgba(197, 160, 89, 0.18));
+    margin-left: 21px;
+}
+
+.nav-subitem-link {
+    display: block;
+    padding: 7px 12px;
+    border-radius: 6px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.8rem;
+    transition: all 0.2s ease;
+}
+
+.nav-subitem-link:hover {
+    color: var(--gold-primary);
+    background-color: rgba(197, 160, 89, 0.05);
+}
+
+.nav-subitem-link.active {
+    color: var(--gold-primary);
+    background-color: rgba(197, 160, 89, 0.08);
+}
+
 .sidebar-footer {
     display: flex;
     flex-direction: column;

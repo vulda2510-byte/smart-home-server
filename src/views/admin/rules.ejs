@@ -1,0 +1,250 @@
+<!-- Admin > Rule Management (Sprint 8, Phần 1).
+     MỘT trang cho cả ba nhóm - đề bài yêu cầu "One management page. Not three."
+     Nhóm chỉ là một cột trong bảng và một ô trong bộ lọc.
+
+     Dùng lại nguyên vẹn vỏ của khu quản trị: dashboard-wrapper, member-sidebar,
+     stats-row/stat-card, admin-filter-grid, admin-table, admin-pagination.
+     Không dựng thêm thành phần nào đã có. -->
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <!-- .rules-viewport chỉ là móc để CSS riêng của trang này cho phép cột nội
+         dung co lại trên điện thoại (cùng cách .mod-viewport đã sửa cho trang
+         Moderation Dashboard) - không đổi gì ở .main-viewport dùng chung. -->
+    <main class="main-viewport rules-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Rule Management</h1>
+                <p class="page-subtitle">
+                    Website, Recipe, and Contest rules are managed here together. Only
+                    published rules appear on the public
+                    <a href="/rules">Rules pages</a>.
+                </p>
+            </div>
+            <div class="viewport-actions">
+                <button type="button" class="btn-gold-solid" id="ruleNewBtn">New rule</button>
+            </div>
+        </div>
+
+        <!-- Thẻ thống kê. Chỉ con số - dùng lại đúng .stats-row/.stat-card sẵn có. -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <span class="stat-card-value" id="ruleTotal">—</span>
+                <span class="stat-card-label">Total Rules</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="rulePublished">—</span>
+                <span class="stat-card-label">Published</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="ruleDrafts">—</span>
+                <span class="stat-card-label">Drafts</span>
+            </div>
+            <% types.forEach(t => { %>
+                <div class="stat-card">
+                    <span class="stat-card-value" id="ruleCount-<%= t.value %>">—</span>
+                    <span class="stat-card-label"><%= t.shortLabel %></span>
+                </div>
+            <% }) %>
+        </div>
+
+        <!-- Bộ lọc: mọi lựa chọn sinh từ model qua service. -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-filter"></i> Search &amp; Filter</h3>
+
+            <div class="search-input-group admin-search">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="ruleSearch" placeholder="Search by title or content…">
+            </div>
+
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Rule Type</span>
+                    <select id="ruleFilterType">
+                        <option value="">Any</option>
+                        <% types.forEach(t => { %>
+                            <option value="<%= t.value %>"><%= t.label %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Category</span>
+                    <!-- Lựa chọn phụ thuộc Rule Type đang chọn; script nạp lại
+                         danh sách này mỗi khi Type đổi. -->
+                    <select id="ruleFilterCategory">
+                        <option value="">Any</option>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Published</span>
+                    <select id="ruleFilterPublished">
+                        <option value="">Any</option>
+                        <option value="1">Published</option>
+                        <option value="0">Draft</option>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Updated from</span>
+                    <input type="date" id="ruleFilterFrom">
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Updated to</span>
+                    <input type="date" id="ruleFilterTo">
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Sort</span>
+                    <select id="ruleFilterSort">
+                        <% sortOptions.forEach(s => { %>
+                            <option value="<%= s %>"><%= s.replace('_', ' ') %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="ruleReset" class="btn-gold-outline">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Thao tác hàng loạt. Chỉ bật khi đã chọn ít nhất một dòng. -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-layer-group"></i> Bulk Actions</h3>
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Action</span>
+                    <select id="ruleBulkAction">
+                        <option value="publish">Publish</option>
+                        <option value="unpublish">Unpublish</option>
+                        <option value="delete">Delete</option>
+                    </select>
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="ruleBulkApply" class="btn-danger-outline" disabled>
+                        Apply to selected
+                    </button>
+                    <span class="field-hint" id="ruleSelectedCount">No rows selected</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="flex-between mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-scale-balanced"></i> Rules</h3>
+                <span class="text-muted text-sm" id="ruleShown">—</span>
+            </div>
+
+            <div class="table-responsive-custom">
+                <table class="admin-table" id="ruleTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 36px;">
+                                <input type="checkbox" id="ruleSelectAll" aria-label="Select all rows">
+                            </th>
+                            <th>Order</th>
+                            <th>Type</th>
+                            <th>Title</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th>Updated</th>
+                            <th>Updated By</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="ruleBody">
+                        <tr><td colspan="9" class="text-center text-muted">Loading rules…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="admin-pagination" id="rulePagination"></div>
+        </div>
+
+        <!-- Sắp xếp thứ tự hiển thị. Chỉ mở được khi đã chọn MỘT nhóm cụ thể:
+             display_order chỉ có nghĩa trong phạm vi một nhóm, nên kéo thả trên
+             danh sách trộn cả ba sẽ tạo ra một thứ tự vô nghĩa. -->
+        <div class="content-card mt-24" id="ruleOrderCard">
+            <div class="flex-between mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-arrow-down-1-9"></i> Display Order</h3>
+                <button type="button" class="btn-gold-solid" id="ruleOrderSave" disabled>Save order</button>
+            </div>
+            <p class="field-hint mb-24" id="ruleOrderHint">
+                Choose a single Rule Type above to reorder its rules by dragging.
+            </p>
+            <ol class="rule-order-list" id="ruleOrderList"></ol>
+        </div>
+
+        <!-- Soạn thảo: tạo mới và sửa dùng CHUNG một biểu mẫu. Ẩn cho tới khi
+             admin bấm New rule hoặc Edit. -->
+        <div class="content-card mt-24" id="ruleEditor" hidden>
+            <div class="flex-between mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-pen-to-square"></i> <span id="ruleEditorTitle">New Rule</span></h3>
+                <button type="button" class="btn-gold-outline" id="ruleEditorClose">Close</button>
+            </div>
+
+            <input type="hidden" id="ruleEditorId">
+
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Rule Type <span class="req">*</span></span>
+                    <select id="ruleEditorType">
+                        <% types.forEach(t => { %>
+                            <option value="<%= t.value %>"><%= t.label %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Category</span>
+                    <!-- Danh sách gợi ý theo Type; admin vẫn gõ được giá trị khác. -->
+                    <input type="text" id="ruleEditorCategory" list="ruleCategoryOptions"
+                           maxlength="100" placeholder="general">
+                    <datalist id="ruleCategoryOptions"></datalist>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Display Order</span>
+                    <input type="number" id="ruleEditorOrder" min="0" step="10"
+                           placeholder="Auto (end of list)">
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label class="admin-field-label" for="ruleEditorTitleInput">Title <span class="req">*</span></label>
+                <input type="text" id="ruleEditorTitleInput" maxlength="255"
+                       placeholder="Short heading shown in the accordion and table of contents">
+            </div>
+
+            <div class="form-group">
+                <label class="admin-field-label" for="ruleEditorContent">Content <span class="req">*</span></label>
+                <textarea id="ruleEditorContent" rows="10" maxlength="50000"
+                          placeholder="Plain text. Blank lines become paragraph breaks on the public page."></textarea>
+                <p class="field-hint">
+                    Plain text only — formatting marks are shown literally, and line breaks
+                    are preserved exactly as typed.
+                </p>
+            </div>
+
+            <div class="form-group">
+                <label class="rule-publish-toggle">
+                    <input type="checkbox" id="ruleEditorPublished">
+                    <span>Published — visible on the public Rules page</span>
+                </label>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn-gold-solid" id="ruleEditorSave">Save rule</button>
+                <button type="button" class="btn-danger-outline" id="ruleEditorDelete" hidden>Delete</button>
+            </div>
+
+            <p class="form-feedback" id="ruleEditorResult" role="status" aria-live="polite"></p>
+        </div>
+    </main>
+</div>
+
+<!-- Danh mục gợi ý theo từng nhóm, đưa từ server xuống để script không giữ một
+     bản sao thứ hai của danh sách này. -->
+<script id="ruleCategoryData" type="application/json"><%- JSON.stringify(categories) %></script>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/admin-rules.js"></script>

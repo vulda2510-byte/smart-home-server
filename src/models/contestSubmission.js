@@ -10,6 +10,17 @@ module.exports = (sequelize) => {
     }
   }
 
+  /**
+   * Trạng thái duyệt bài dự thi.
+   * Bài mới luôn ở 'pending'; chỉ admin được chuyển sang approved/rejected.
+   * (Cùng quy ước "chỉ trạng thái công khai mới lộ ra ngoài" như Recipe/Tip.)
+   */
+  ContestSubmission.STATUS = {
+    PENDING: 'pending',
+    APPROVED: 'approved',
+    REJECTED: 'rejected'
+  };
+
   ContestSubmission.init({
     id: {
       type: DataTypes.STRING(100),
@@ -35,14 +46,37 @@ module.exports = (sequelize) => {
     content: {
       type: DataTypes.TEXT,
       allowNull: true
+    },
+    /**
+     * Trục VÒNG ĐỜI (Epic 1, Sprint B Phần 3.6) - độc lập với `status`.
+     *
+     * status = kết quả DUYỆT bài (pending / approved / rejected).
+     * lifecycle_state = bài dự thi còn tồn tại không (active / trash).
+     * Một bài ĐÃ DUYỆT vẫn xoá được; một bài trong Thùng rác vẫn giữ nguyên
+     * kết quả duyệt của nó.
+     */
+    lifecycle_state: {
+      type: DataTypes.STRING(30),
+      allowNull: false,
+      defaultValue: 'active'
+    },
+    purge_after: { type: DataTypes.DATE, allowNull: true },
+
+    status: {
+      type: DataTypes.STRING(20),
+      allowNull: false,
+      defaultValue: 'pending'
     }
   }, {
     sequelize,
     modelName: 'ContestSubmission',
     tableName: 'contest_submissions',
     timestamps: true,
+    // Soft delete: xoá bài dự thi không được làm mất lịch sử của cuộc thi.
+    paranoid: true,
     createdAt: 'created_at',
-    updatedAt: 'updated_at'
+    updatedAt: 'updated_at',
+    deletedAt: 'deleted_at'
   });
 
   return ContestSubmission;

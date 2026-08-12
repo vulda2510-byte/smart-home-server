@@ -1,10 +1,14 @@
-<link rel="stylesheet" href="/css/member-dashboard.css">
-<link rel="stylesheet" href="/css/profile.css">
+
+<%
+    // Quyền đăng bài lấy thẳng từ access mà attachRecipeAccess đã tính - view
+    // KHÔNG tự suy luận lại cấp thành viên, giống hệt My Tips và My Contests.
+    const canAuthorRecipes = !!(locals.access && access.canAuthor);
+%>
 
 <%- include('../partials/header') %>
 
 <div class="dashboard-wrapper">
-    <%- include('../partials/member-sidebar', { user, activeTab, membership }) %>
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
 
     <main class="main-viewport">
         <div class="viewport-header">
@@ -12,7 +16,24 @@
                 <h1 class="page-title">Recipes</h1>
                 <p class="page-subtitle">Everything you've created and saved.</p>
             </div>
+            <!-- Lối vào form Tạo công thức: chỉ hiện với gói được phép đăng bài -->
+            <% if (canAuthorRecipes) { %>
+                <a href="/recipes/new" class="btn-gold-outline">+ New Recipe</a>
+            <% } else { %>
+                <a href="/membership" class="btn-gold-outline">Upgrade to publish recipes</a>
+            <% } %>
         </div>
+
+        <% if (!canAuthorRecipes) { %>
+            <div class="content-card recipes-upgrade-banner" style="padding: 16px 20px;">
+                <p class="text-muted" style="margin: 0;">
+                    🔒 Your <strong><%= locals.membership && membership.planName ? membership.planName : 'Free' %></strong>
+                    plan lets you browse and save recipes. Creating, editing and deleting your own
+                    recipes is available on paid plans.
+                    <a href="/membership" class="text-link">See plans</a>.
+                </p>
+            </div>
+        <% } %>
 
         <div class="content-card">
             <div class="sub-tab-buttons">
@@ -38,9 +59,13 @@
                             <article class="profile-recipe-card">
                                 <a href="/recipes/detail/<%= r.id %>" class="profile-recipe-thumb">
                                     <% if (r.thumbnail_url) { %>
-                                        <img src="<%= r.thumbnail_url %>" alt="<%= r.title %>">
+                                        <!-- Ảnh hỏng sẽ được dom-utils.js thay bằng đúng ô giữ chỗ
+                                             dưới đây, nên không bao giờ hiện biểu tượng ảnh vỡ
+                                             (cùng cơ chế với My Tips / My Contests). -->
+                                        <img src="<%= r.thumbnail_url %>" alt="<%= r.title %>" loading="lazy"
+                                             data-fallback-icon="🍽️" data-fallback-class="media-fallback">
                                     <% } else { %>
-                                        <span class="profile-recipe-thumb-fallback"><i class="fa-solid fa-utensils"></i></span>
+                                        <span class="media-fallback" aria-label="No photo">🍽️</span>
                                     <% } %>
                                     <% if (r.is_premium) { %>
                                         <span class="recipe-flag recipe-flag-premium">Premium</span>
@@ -59,7 +84,13 @@
                                 </div>
                                 <div class="profile-recipe-footer">
                                     <span class="recipe-status status-<%= (r.status || 'draft').toLowerCase() %>"><%= r.status || 'draft' %></span>
-                                    <a href="/recipes/detail/<%= r.id %>" class="btn-view">View Recipe</a>
+                                    <span class="gap-buttons">
+                                        <% if (canAuthorRecipes) { %>
+                                            <a href="/recipes/<%= r.id %>/edit" class="btn-view">Edit</a>
+                                            <button type="button" class="btn-danger-outline btn-delete-recipe" data-recipe-id="<%= r.id %>">Delete</button>
+                                        <% } %>
+                                        <a href="/recipes/detail/<%= r.id %>" class="btn-view">View</a>
+                                    </span>
                                 </div>
                             </article>
                         <% }) %>
@@ -82,9 +113,13 @@
                             <article class="profile-recipe-card">
                                 <a href="/recipes/detail/<%= r.id %>" class="profile-recipe-thumb">
                                     <% if (r.thumbnail_url) { %>
-                                        <img src="<%= r.thumbnail_url %>" alt="<%= r.title %>">
+                                        <!-- Ảnh hỏng sẽ được dom-utils.js thay bằng đúng ô giữ chỗ
+                                             dưới đây, nên không bao giờ hiện biểu tượng ảnh vỡ
+                                             (cùng cơ chế với My Tips / My Contests). -->
+                                        <img src="<%= r.thumbnail_url %>" alt="<%= r.title %>" loading="lazy"
+                                             data-fallback-icon="🍽️" data-fallback-class="media-fallback">
                                     <% } else { %>
-                                        <span class="profile-recipe-thumb-fallback"><i class="fa-solid fa-utensils"></i></span>
+                                        <span class="media-fallback" aria-label="No photo">🍽️</span>
                                     <% } %>
                                     <% if (r.is_premium) { %>
                                         <span class="recipe-flag recipe-flag-premium">Premium</span>

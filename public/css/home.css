@@ -1,8 +1,137 @@
 /* public/css/home.css */
 
-.section-title, .hero-title, .card-title {
-    color: var(--primary-color);
+/* Sprint G Phần 1: dùng sắc vàng đậm hơn (đã có sẵn ở --primary-hover) thay
+   cho #C5A059. Lý do là tương phản: #C5A059 trên nền trắng chỉ đạt 2.46:1,
+   dưới cả ngưỡng 3:1 của chữ lớn theo WCAG 2.1 SC 1.4.3. Không thêm màu mới. */
+.section-title, .card-title {
+    color: var(--gold-strong);
 }
+
+/* =========================================
+   SPRINT G PHẦN 1 - HERO TRÀN CHIỀU NGANG
+   Thay cho .hero-split cũ (chia đôi chữ/ảnh). Các quy tắc .hero-split,
+   .hero-text-col... phía dưới GIỮ NGUYÊN vì partials/hero.ejs vẫn dùng
+   chúng cho trang khác - xoá đi sẽ làm hỏng trang đó.
+========================================= */
+.home-hero {
+    position: relative;
+    /* Cao theo màn hình nhưng có trần và sàn, để trên laptop màn thấp thì
+       hero không nuốt hết khung nhìn, còn trên màn cao thì không kéo dài vô lý. */
+    min-height: 560px;
+    height: clamp(560px, 74vh, 760px);
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    background-color: var(--black);
+}
+
+.home-hero-media {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* Lấy phần giữa-trên của ảnh: món ăn nằm ở đó, còn mép dưới chỉ là mặt bàn. */
+    object-position: center 40%;
+}
+
+/* Lớp phủ tối cho chữ đọc được.
+   Đề bài yêu cầu ~25%. Chỉ 25% đều khắp thì chữ trắng vẫn KHÔNG đạt ngưỡng
+   tương phản 4.5:1 ở những mảng sáng của ảnh (miếng thịt, thớ gỗ sáng) - và
+   theo WCAG thì chữ đè lên ảnh không được miễn trừ yêu cầu này. Cách xử lý:
+   giữ đúng 25% đều khắp làm nền chung, rồi cộng thêm một dải đen mờ dần từ
+   trái sang phải ở đúng chỗ đặt chữ. Đây vẫn là đen -> trong suốt phục vụ
+   khả năng đọc, không phải màu mới. */
+.home-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(90deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.45) 42%, rgba(0, 0, 0, 0) 72%),
+        rgba(0, 0, 0, 0.25);
+}
+
+.home-hero-inner {
+    position: relative; /* nằm trên lớp phủ */
+    z-index: 1;
+    max-width: 1440px;
+}
+
+.home-hero-eyebrow {
+    color: var(--gold);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 4px;
+    margin-bottom: var(--space-4);
+}
+
+.home-hero-title {
+    font-family: var(--font-display);
+    /* Chữ co giãn theo bề ngang màn hình: không cần ba lần khai báo lại ở
+       từng breakpoint, và không bao giờ tràn. */
+    font-size: clamp(2.4rem, 5.4vw, 4.4rem);
+    line-height: 1.08;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: 0.5px;
+    margin-bottom: var(--space-5);
+    max-width: 16ch;
+}
+
+.home-hero-subtitle {
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 1.06rem;
+    line-height: 1.8;
+    max-width: 52ch;
+    margin-bottom: var(--space-7);
+}
+
+.home-hero-actions { gap: var(--space-4); }
+
+/* Nút trên nền ảnh tối: .btn-primary nền đen sẽ chìm vào lớp phủ, nên hero
+   dùng cặp nút riêng. Vàng đặc + chữ đen đạt 8.55:1. */
+.btn-hero-primary {
+    background-color: var(--gold);
+    border-color: var(--gold);
+    color: var(--black);
+}
+
+.btn-hero-primary:hover {
+    background-color: var(--white);
+    border-color: var(--white);
+    color: var(--black);
+    transform: translateY(-2px);
+}
+
+.btn-hero-ghost {
+    background-color: transparent;
+    border-color: rgba(255, 255, 255, 0.75);
+    color: var(--white);
+}
+
+.btn-hero-ghost:hover {
+    background-color: var(--white);
+    border-color: var(--white);
+    color: var(--black);
+    transform: translateY(-2px);
+}
+
+/* =========================================
+   TIÊU ĐỀ MỤC (dùng chung cho các mục trang chủ)
+========================================= */
+.section-head { margin-bottom: var(--space-7); }
+
+.section-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: var(--text-muted);
+    margin-bottom: var(--space-3);
+}
+
+.section-head .section-title { margin-bottom: 0; }
 
 /* =========================================
    HERO SECTION (Căn giữa theo phương thẳng đứng)
@@ -41,8 +170,9 @@
     font-size: 0.95rem;
 }
 /* Ép các thành phần bên trong cách nhau đều đặn, không bị díu vào nhau */
-.hero-title {
+.hero-titles {
     font-size: 4rem;
+    color:  #C5A059;
     font-weight: bold;
     text-transform: uppercase;
     letter-spacing: 4px;
@@ -50,9 +180,9 @@
     line-height: 1.1;
 }
 
-.hero-subtitle {
+.hero-subtitles {
+    color:  #C5A059;
     font-size: 1.15rem;
-    color: var(--text-color);
     margin-bottom: 40px;
     line-height: 1.8;
     max-width: 90%;
@@ -103,14 +233,30 @@
 /* =========================================
    INTRODUCTION & FEATURED
 ========================================= */
+/* Sprint G Phần 1: bóp bề ngang đoạn văn về ~68 ký tự - dài hơn thì mắt khó
+   bắt đúng dòng kế tiếp. Chữ đổi từ xám nhạt sang đen mềm cho ra chất tạp chí
+   và đủ tương phản ở cỡ chữ này. */
 .intro-section .intro-content {
-    max-width: 800px;
+    max-width: 68ch;
     margin: 0 auto;
-    font-size: 1.15rem;
-    color: var(--text-muted);
-    line-height: 1.9;
+    font-size: 1.12rem;
+    color: #333333;
+    line-height: 1.95;
 }
-.intro-section p { margin-bottom: 15px; }
+.intro-section p + p { margin-top: var(--space-5); }
+.intro-section p { margin-bottom: 0; }
+
+/* Gạch vàng ngắn dưới tiêu đề thay cho đường kẻ ngang hết chiều rộng. */
+.intro-section .section-title { margin-bottom: var(--space-6); }
+
+.intro-section .section-title::after {
+    content: '';
+    display: block;
+    width: 56px;
+    height: 2px;
+    background: var(--gold);
+    margin: var(--space-5) auto 0;
+}
 
 .grid-3-col {
     display: grid;
@@ -151,6 +297,15 @@
     display: grid;
     grid-template-columns: 1.2fr 1fr; /* Cột trái to hơn cột phải một chút */
     gap: 30px;
+}
+
+/* Sprint G Phần 4: ô lưới mặc định có min-width: auto - nghĩa là nó không co
+   xuống dưới bề rộng nội tại của thẻ bên trong. Trên điện thoại (~390px) điều
+   này khiến .featured-grid nong cả trang ra ngang thay vì để card tự co lại.
+   Cùng cách sửa đã dùng cho .mod-viewport trong moderation.css - chỉ mở khoá
+   min-width, không đổi bố cục lưới. */
+.featured-grid > * {
+    min-width: 0;
 }
 
 .featured-right {
@@ -207,7 +362,15 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 30px;
-}/* Thêm class hỗ trợ full width */
+}
+
+/* Sprint G Phần 4: cùng lỗi min-width: auto như .featured-grid ở trên - ba cột
+   không co đều nhau trên điện thoại mà co theo nội dung riêng của từng thẻ,
+   khiến trang tràn ngang. */
+.latest-grid > * {
+    min-width: 0;
+}
+/* Thêm class hỗ trợ full width */
 .w-100 { width: 100%; }
 
 /* =========================================
@@ -269,10 +432,259 @@
 .card-small .card-body { padding: 25px; display: flex; flex-direction: column; flex-grow: 1; }
 .card-small h3 { font-size: 1.4rem; margin-bottom: 10px; color: var(--primary-color); }
 
+/* Sprint G Phần 4: phần còn lại của lỗi tràn ngang ở 390px không phải do lưới
+   (đã sửa ở .featured-grid/.latest-grid phía trên) mà do tiêu đề - một từ đơn
+   trong tên món (vd. "Chocolate") rộng hơn bề ngang thẻ trên điện thoại và
+   overflow-wrap mặc định không cho phép ngắt giữa từ. Chỉ cho phép ngắt khi
+   thật sự cần, không đổi cỡ chữ hay bố cục. */
+.card-body h3 {
+    overflow-wrap: break-word;
+}
+
 /* Lưới cho Latest Recipes */
 .latest-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 30px;
     width: 100%; /* Ép bung full chiều rộng */
+}
+
+/* =========================================================
+   SPRINT G PHẦN 1 - PHẦN BỔ SUNG CUỐI TỆP
+
+   Đặt ở CUỐI vì tệp này có hai khối khai báo trùng nhau cho .card,
+   .featured-grid, .latest-grid... (khối sau ghi đè khối trước). Muốn chắc
+   chắn có hiệu lực thì phải nằm sau cả hai.
+   ========================================================= */
+
+/* --- 0. VÁ HAI LỖI RÒ RỈ CSS TOÀN CỤC CÓ SẴN (chỉ vá cho trang chủ) -----
+
+   Đo bằng getComputedStyle trên trình duyệt thật, không phải suy đoán:
+
+   (a) .section-title bị khai báo lại ở NĂM tệp riêng của từng trang
+       (components 2.2rem vàng, membership 2.2rem đen, contests 1.8rem đen,
+       contest-detail 1.4rem đen, membership-admin 0.86rem xám). style.css
+       nạp membership-admin.css SAU CÙNG (dòng 42) nên tệp của riêng khu
+       Membership Admin thắng ở MỌI trang: mọi tiêu đề mục trên toàn site
+       thực tế đang là 13.76px màu xám #71717A. Đây chính là lý do tiêu đề
+       "Cooking Tips" ở trang Recipes trông bé và mờ.
+
+   (b) .btn bị contest-detail.css (dòng 322) khai báo lại với `border: none`
+       và `border-radius: 6px`. Tệp này nạp ở dòng 15, sau components.css
+       (dòng 4), nên MỌI nút trên toàn site đều mất viền - nút "Join Premium"
+       viền trắng ở hero vì thế không hiện viền.
+
+   KHÔNG sửa ở các tệp gốc: chúng thuộc module Contest/Membership nằm ngoài
+   phạm vi Phần 1, và gỡ một mắt xích ra khỏi chuỗi ghi đè này sẽ đổi giao
+   diện các trang đó theo cách chưa được kiểm chứng. Ở đây chỉ giành lại
+   quyền ưu tiên cho ĐÚNG các mục của trang chủ bằng bộ chọn có phạm vi
+   (0,2,0 > 0,1,0). Hai lỗi gốc được ghi lại trong báo cáo.
+   ---------------------------------------------------------------------- */
+.intro-section .section-title,
+.section-head .section-title,
+.home-contest .section-title {
+    font-size: 2.2rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--gold-strong);
+    margin-bottom: 0;
+}
+
+.home-hero .btn,
+.home-contest .btn {
+    border-width: 1px;
+    border-style: solid;
+    border-radius: 0;
+}
+
+/* --- 1. Thẻ công thức: viền/bóng/ảnh phóng nhẹ khi rê chuột ------------- */
+.card {
+    /* Bỏ bóng đổ mặc định, chỉ để viền mảnh - đúng chất biên tập, không
+       giống thẻ Bootstrap. Bóng chỉ xuất hiện khi rê chuột. */
+    box-shadow: none;
+    transition: transform var(--t-base) var(--ease),
+                box-shadow var(--t-base) var(--ease),
+                border-color var(--t-base) var(--ease);
+}
+
+.card:hover {
+    transform: translateY(-4px);
+    border-color: var(--gold);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.09);
+}
+
+/* Ảnh phóng 1.03 - nằm trong khoảng 1.02-1.04 đề bài cho phép. Phải có
+   overflow: hidden ở .card-img (đã có sẵn) thì ảnh mới không tràn ra ngoài. */
+.card .card-img img {
+    transition: transform 320ms var(--ease);
+}
+
+.card:hover .card-img img {
+    transform: scale(1.03);
+}
+
+/* Tiêu đề thẻ: chữ serif cho ra chất tạp chí ẩm thực, và đen ở trạng thái
+   thường -> vàng khi rê chuột. Trước đây tiêu đề luôn là vàng #C5A059 trên
+   nền trắng (2.46:1), vừa khó đọc vừa làm cả lưới thẻ bị "vàng hoá". */
+.card .card-body h3 {
+    font-family: var(--font-display);
+    color: var(--text-color);
+    line-height: 1.25;
+    letter-spacing: 0.2px;
+    transition: color var(--t-base) var(--ease);
+}
+
+.card:hover .card-body h3 {
+    color: var(--gold-strong);
+}
+
+.card .card-body p {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    line-height: 1.75;
+}
+
+/* Nhãn phụ do home.js sinh ra (danh mục • độ khó • thời gian). */
+.card-eyebrow {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--gold-strong);
+    margin-bottom: var(--space-3);
+}
+
+.card-meta {
+    margin-top: auto;
+    padding-top: var(--space-4);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: 0.78rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.card-meta-sep { color: var(--border-color); }
+
+/* Thẻ lớn bên trái cần thân thẻ là cột co giãn thì .card-meta mới tụt được
+   xuống đáy thẻ (margin-top: auto). */
+.card-large .card-body {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+/* --- 2. Mục quảng bá cuộc thi ----------------------------------------- */
+.home-contest {
+    background-color: var(--black);
+    padding: var(--space-9) 0;
+    border-top: 1px solid rgba(197, 160, 89, 0.28);
+    border-bottom: 1px solid rgba(197, 160, 89, 0.28);
+}
+
+.home-contest-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: var(--space-8);
+    align-items: center;
+}
+
+.home-contest-media {
+    overflow: hidden;
+    border: 1px solid rgba(197, 160, 89, 0.3);
+}
+
+.home-contest-media img {
+    width: 100%;
+    height: 100%;
+    max-height: 420px;
+    object-fit: cover;
+    transition: transform 320ms var(--ease);
+}
+
+.home-contest-media:hover img { transform: scale(1.03); }
+
+.home-contest .home-contest-eyebrow { color: var(--gold); }
+
+/* Bộ chọn hai lớp để thắng .section-title toàn cục nói ở mục 0 phía trên. */
+.home-contest .home-contest-title {
+    font-family: var(--font-display);
+    color: var(--white);
+    text-transform: none;
+    letter-spacing: 0.5px;
+    font-size: clamp(1.9rem, 3vw, 2.6rem);
+    line-height: 1.15;
+    margin-bottom: var(--space-4);
+}
+
+.home-contest .cta-subtitle {
+    color: var(--gold);
+    font-size: 1.05rem;
+    margin-bottom: var(--space-4);
+}
+
+.home-contest-text {
+    color: #AFAFAF; /* 7.2:1 trên nền đen */
+    line-height: 1.85;
+    max-width: 52ch;
+    margin-bottom: var(--space-7);
+}
+
+.home-contest-actions { gap: var(--space-4); }
+
+/* --- 3. RESPONSIVE ----------------------------------------------------
+   LỖI CÓ SẴN: .featured-grid và .latest-grid trước đây KHÔNG có một điểm
+   ngắt nào. Trên điện thoại, "Latest Recipes" vẫn giữ nguyên ba cột nên mỗi
+   thẻ chỉ còn ~100px bề ngang. Sprint G4 đã thêm min-width: 0 nên trang
+   không còn tràn ngang, nhưng ba cột chen chúc thì vẫn còn nguyên.
+   -------------------------------------------------------------------- */
+@media (max-width: 1024px) {
+    .home-hero { height: clamp(460px, 62vh, 600px); min-height: 460px; }
+
+    /* Hai cột trái/phải xếp chồng: cột trái vốn to gấp rưỡi, ép cạnh nhau
+       trên máy tính bảng thì cả hai đều quá hẹp. */
+    .featured-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    .featured-right { flex-direction: row; height: auto; }
+    .featured-right > * { flex: 1 1 0; min-width: 0; }
+
+    .latest-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+
+    .home-contest { padding: var(--space-8) 0; }
+    .home-contest-inner { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+    .home-contest-media img { max-height: 300px; }
+}
+
+@media (max-width: 768px) {
+    .home-hero {
+        height: auto;
+        min-height: 0;
+        /* Trên điện thoại chữ chiếm gần hết chiều cao ảnh, nên chuyển sang
+           để padding quyết định chiều cao thay vì ép theo vh. */
+        padding: var(--space-9) 0;
+    }
+
+    /* Ảnh dọc trên điện thoại: lấy phần giữa để món ăn không bị cắt mất. */
+    .home-hero-media { object-position: center center; }
+
+    /* Chữ đè lên ảnh dọc thì lớp mờ theo chiều ngang không còn che đúng chỗ
+       nữa - đổi sang mờ dần từ trên xuống. */
+    .home-hero::after {
+        background:
+            linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.7) 100%),
+            rgba(0, 0, 0, 0.25);
+    }
+
+    .home-hero-title { max-width: none; }
+    .home-hero-subtitle { margin-bottom: var(--space-6); }
+
+    /* responsive.css đặt .gap-buttons thành cột và .btn rộng 100% ở khổ này,
+       nên hai nút hero tự xếp chồng và bằng nhau - không cần thêm gì. */
+
+    .featured-right { flex-direction: column; }
+    .latest-grid { grid-template-columns: minmax(0, 1fr); }
+
+    .home-contest { padding: var(--space-7) 0; }
+    .home-contest-media img { max-height: 220px; }
 }

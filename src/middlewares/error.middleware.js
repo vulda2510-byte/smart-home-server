@@ -1,6 +1,10 @@
 'use strict';
 
+const logger = require('../config/logger');
+
 const errorHandler = (error, req, res, next) => {
+  logger.error(error);
+
   if (error.message === 'Recipe not found') {
     return res.status(404).json({
       success: false,
@@ -23,9 +27,10 @@ const errorHandler = (error, req, res, next) => {
     });
   }
 
+  const exposeDetail = process.env.NODE_ENV !== 'production';
   return res.status(500).json({
     success: false,
-    message: error.message || 'Internal server error'
+    message: (exposeDetail && error.message) || 'Internal server error'
   });
 };
 

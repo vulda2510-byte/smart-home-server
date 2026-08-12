@@ -1,0 +1,4 @@
+◇ injected env (12) from .env // tip: ⌘ enable debugging { debug: true }
+◇ injected env (0) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+✅ Kết nối Database thành công.
+Server is running on port 3000 in development mode.

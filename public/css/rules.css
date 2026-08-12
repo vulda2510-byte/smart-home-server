@@ -1,0 +1,546 @@
+/* public/css/rules.css
+ * Module Rule - Sprint 8, Phần 1.
+ *
+ * Chỉ chứa những gì trang quy định CÓ mà các trang khác chưa có: lưới ba thẻ
+ * nhóm, bố cục hai cột mục-lục/nội-dung, và accordion.
+ *
+ * Vỏ trang (container, content-card, btn-gold-solid, btn-gold-outline) vẫn là
+ * của base.css / components.css - không chép lại ở đây. Trang quản trị dùng
+ * nguyên .stats-row/.admin-table/.admin-filter-grid của admin.css.
+ */
+
+/* ---------------------------------------------------------------
+ * 0. Sprint G Phần 4 - sửa tràn ngang trên điện thoại (~390px)
+ *
+ * Cột nội dung là một ô lưới của .dashboard-wrapper, và ô lưới mặc định có
+ * min-width: auto - nghĩa là nó KHÔNG co xuống dưới bề rộng nội tại của bảng
+ * bên trong (.admin-table). Trên điện thoại, thay vì để .table-responsive-custom
+ * tự cuộn ngang bên trong khung của nó (nó đã có overflow-x:auto), toàn bộ cột
+ * nội dung bị nong ra và cả trang tràn ngang.
+ *
+ * Cùng cách sửa đã dùng cho .mod-viewport trong moderation.css - chỉ mở khoá
+ * min-width cho đúng trang này, không đụng .main-viewport dùng chung.
+ * --------------------------------------------------------------- */
+.rules-viewport {
+    min-width: 0;
+}
+
+/* ---------------------------------------------------------------
+ * 1. Khung chung
+ * --------------------------------------------------------------- */
+
+.rules-hero {
+    padding: 48px 0 32px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.rules-eyebrow {
+    margin: 0 0 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.rules-eyebrow a {
+    color: var(--primary-hover);
+}
+
+.rules-title {
+    margin: 0 0 12px;
+    font-size: 2.1rem;
+    font-weight: 700;
+    color: var(--text-color);
+}
+
+.rules-lead {
+    max-width: 68ch;
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.65;
+    color: var(--text-muted);
+}
+
+.rules-updated {
+    margin: 16px 0 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.rules-container {
+    padding: 32px 0 56px;
+}
+
+.rules-footnote {
+    margin: 40px 0 0;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-color);
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+/* ---------------------------------------------------------------
+ * 2. Trang tổng - ba thẻ nhóm
+ * --------------------------------------------------------------- */
+
+.rules-group-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+/* Cả thẻ là một liên kết: vùng bấm lớn hơn nhiều so với chỉ một dòng chữ ở cuối. */
+.rules-group-card {
+    display: flex;
+    flex-direction: column;
+    padding: 24px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    text-decoration: none;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.rules-group-card:hover,
+.rules-group-card:focus-visible {
+    border-color: var(--primary-color);
+    transform: translateY(-2px);
+}
+
+.rules-group-kicker {
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--primary-hover);
+}
+
+.rules-group-title {
+    margin: 8px 0 10px;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-color);
+}
+
+.rules-group-text {
+    flex: 1 1 auto;
+    margin: 0 0 16px;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+}
+
+.rules-group-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.rules-group-dot {
+    opacity: 0.6;
+}
+
+.rules-group-cta {
+    margin-top: 14px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--primary-hover);
+}
+
+/* ---------------------------------------------------------------
+ * 3. Chuyển nhóm
+ * --------------------------------------------------------------- */
+
+.rules-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 24px;
+}
+
+.rules-switch-link {
+    padding: 6px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-decoration: none;
+}
+
+.rules-switch-link:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-hover);
+}
+
+.rules-switch-link.is-active {
+    border-color: var(--primary-color);
+    background: var(--primary-color);
+    color: #fff;
+    font-weight: 600;
+}
+
+/* ---------------------------------------------------------------
+ * 4. Tìm kiếm + lọc
+ * --------------------------------------------------------------- */
+
+.rules-filter {
+    margin-bottom: 28px;
+    padding: 18px 20px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+}
+
+.rules-filter-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr auto;
+    gap: 16px;
+    align-items: end;
+}
+
+.rules-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.rules-field-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.rules-field-actions {
+    flex-direction: row;
+    gap: 8px;
+}
+
+/* ---------------------------------------------------------------
+ * 5. Bố cục hai cột
+ * --------------------------------------------------------------- */
+
+.rules-layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 36px;
+    align-items: start;
+}
+
+/* Mục lục bám theo khi cuộn - danh sách quy định dài, và phải luôn nhảy được
+   sang mục khác mà không cuộn ngược lên đầu trang. */
+.rules-toc {
+    position: sticky;
+    top: 90px;
+}
+
+.rules-toc-title {
+    margin: 0 0 12px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.rules-toc-list {
+    list-style: none;
+    margin: 0 0 16px;
+    padding: 0;
+    counter-reset: none;
+}
+
+.rules-toc-link {
+    display: flex;
+    gap: 10px;
+    padding: 7px 0;
+    font-size: 0.88rem;
+    line-height: 1.4;
+    color: var(--text-muted);
+    text-decoration: none;
+    border-left: 2px solid transparent;
+    padding-left: 12px;
+}
+
+.rules-toc-link:hover {
+    color: var(--primary-hover);
+}
+
+/* Mục đang nằm trong khung nhìn. */
+.rules-toc-link.is-current {
+    border-left-color: var(--primary-color);
+    color: var(--primary-hover);
+    font-weight: 600;
+}
+
+.rules-toc-num {
+    flex: 0 0 auto;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--primary-hover);
+    opacity: 0.75;
+}
+
+.rules-toc-cat {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    opacity: 0.8;
+}
+
+.rules-expand {
+    width: 100%;
+}
+
+/* ---------------------------------------------------------------
+ * 6. Accordion
+ * --------------------------------------------------------------- */
+
+.rules-section {
+    margin-bottom: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.rules-section[open] {
+    border-color: var(--primary-color);
+}
+
+.rules-section-summary {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+/* Ẩn mũi tên mặc định của trình duyệt (WebKit và chuẩn) để dùng chevron riêng. */
+.rules-section-summary::-webkit-details-marker {
+    display: none;
+}
+
+.rules-section-summary::marker {
+    content: '';
+}
+
+.rules-section-summary:hover {
+    background: rgba(196, 154, 76, 0.05);
+}
+
+.rules-section-summary:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+}
+
+.rules-section-num {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--primary-hover);
+}
+
+.rules-section[open] .rules-section-num {
+    border-color: var(--primary-color);
+    background: var(--primary-color);
+    color: #fff;
+}
+
+.rules-section-heading {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.rules-section-title {
+    display: block;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.rules-section-cat {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+}
+
+.rules-section-chevron {
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    border-right: 2px solid var(--text-muted);
+    border-bottom: 2px solid var(--text-muted);
+    transform: rotate(45deg);
+    transition: transform 0.18s ease;
+}
+
+.rules-section[open] .rules-section-chevron {
+    transform: rotate(-135deg);
+    border-color: var(--primary-hover);
+}
+
+/* Nội dung là VĂN BẢN THUẦN do admin nhập; pre-wrap giữ nguyên các lần xuống
+   dòng mà không cần lưu HTML (và không mở đường cho script dán vào). */
+.rules-section-body {
+    padding: 0 20px 18px 62px;
+    font-size: 0.94rem;
+    line-height: 1.7;
+    color: var(--text-color);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* Chừa chỗ cho thanh điều hướng cố định khi nhảy tới #anchor. */
+.rules-section {
+    scroll-margin-top: 84px;
+}
+
+/* ---------------------------------------------------------------
+ * 7. Trạng thái rỗng
+ * --------------------------------------------------------------- */
+
+.rules-empty {
+    text-align: center;
+    padding: 44px 24px;
+}
+
+.rules-empty-title {
+    margin: 0 0 8px;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.rules-empty-text {
+    margin: 0;
+    color: var(--text-muted);
+}
+
+/* ---------------------------------------------------------------
+ * 8. Khu quản trị - chỉ phần riêng của Rule
+ * --------------------------------------------------------------- */
+
+/* Ô kéo thả sắp xếp. */
+.rule-order-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.rule-order-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-color, #fff);
+    cursor: grab;
+}
+
+.rule-order-item.is-dragging {
+    opacity: 0.5;
+    border-color: var(--primary-color);
+}
+
+.rule-order-item.is-over {
+    border-color: var(--primary-color);
+    border-style: dashed;
+}
+
+.rule-order-handle {
+    flex: 0 0 auto;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.rule-order-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.9rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rule-order-badge {
+    flex: 0 0 auto;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+}
+
+/* Trạng thái xuất bản trong bảng quản trị. */
+.rule-status {
+    display: inline-block;
+    padding: 2px 10px;
+    border: 1px solid;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.rule-status-published {
+    border-color: #1b6b3a;
+    color: #1b6b3a;
+}
+
+.rule-status-draft {
+    border-color: var(--border-color);
+    color: var(--text-muted);
+}
+
+.rule-type-badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border: 1px solid var(--primary-color);
+    border-radius: 999px;
+    font-size: 0.75rem;
+    color: var(--primary-hover);
+    white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------
+ * 9. Màn hình hẹp
+ * --------------------------------------------------------------- */
+@media (max-width: 900px) {
+    .rules-layout {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+
+    /* Mục lục thôi bám dính: trên màn hình hẹp nó sẽ chiếm hết chiều cao. */
+    .rules-toc {
+        position: static;
+    }
+
+    .rules-filter-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .rules-title {
+        font-size: 1.6rem;
+    }
+
+    .rules-section-body {
+        padding-left: 20px;
+    }
+}

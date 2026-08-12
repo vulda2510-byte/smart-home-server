@@ -1,0 +1,201 @@
+<!-- admin.css đã được style.css @import sẵn nên không link lại ở đây. -->
+
+<%- include('../partials/header') %>
+
+<!-- Cùng layout, cùng sidebar, cùng class với Contest / Announcement Management. -->
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Hall of Fame</h1>
+                <p class="page-subtitle">
+                    Manage how every contest winner is presented. Winners are selected in
+                    Contest Management → Contest Detail → Winners; this page controls
+                    visibility, ordering and the story shown to the public.
+                </p>
+            </div>
+            <a href="/contests/winners" class="btn-gold-outline">View public page</a>
+        </div>
+
+        <!-- Thẻ tóm tắt. Không biểu đồ - chỉ con số, giống Contest Management. -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <span class="stat-card-value" id="hofTotal">—</span>
+                <span class="stat-card-label">Total</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="hofActive">—</span>
+                <span class="stat-card-label">Active</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="hofFeatured">—</span>
+                <span class="stat-card-label">Featured</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="hofHidden">—</span>
+                <span class="stat-card-label">Hidden</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="hofRevoked">—</span>
+                <span class="stat-card-label">Revoked</span>
+            </div>
+        </div>
+
+        <!-- Bộ lọc: mọi lựa chọn sinh từ DB (năm / danh mục) hoặc service (hạng). -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-filter"></i> Search &amp; Filter</h3>
+
+            <div class="search-input-group admin-search">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="hofSearch"
+                       placeholder="Search by contest, winner, username, prize or story…">
+            </div>
+
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Rank</span>
+                    <select id="hofRankFilter">
+                        <option value="">Any rank</option>
+                        <% rankLabels.forEach(r => { %>
+                            <option value="<%= r.rank %>"><%= r.label %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Year</span>
+                    <select id="hofYearFilter">
+                        <option value="">Any year</option>
+                        <% (years || []).forEach(y => { %>
+                            <option value="<%= y %>"><%= y %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Category</span>
+                    <select id="hofCategoryFilter">
+                        <option value="">Any category</option>
+                        <% (categories || []).forEach(cat => { %>
+                            <option value="<%= cat.slug %>"><%= cat.name %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Featured</span>
+                    <select id="hofFeaturedFilter">
+                        <option value="">Any</option>
+                        <option value="true">Featured only</option>
+                        <option value="false">Not featured</option>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Visibility</span>
+                    <select id="hofVisibilityFilter">
+                        <option value="">Any</option>
+                        <% visibilityOptions.forEach(v => { %>
+                            <option value="<%= v %>"><%= v %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Sort</span>
+                    <select id="hofSortFilter">
+                        <% sortOptions.forEach(s => { %>
+                            <option value="<%= s %>"><%= s %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="hofResetFilters" class="btn-gold-outline">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="flex-between mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-trophy"></i> Winners</h3>
+                <span class="text-muted text-sm" id="hofShown">—</span>
+            </div>
+
+            <div id="hofList">
+                <div class="empty-state">
+                    <i class="fa-regular fa-hourglass empty-state-icon"></i>
+                    <p class="empty-state-title">Loading Hall of Fame…</p>
+                </div>
+            </div>
+            <div id="hofPagination" class="admin-pagination"></div>
+        </div>
+    </main>
+</div>
+
+<!-- Ô sửa nội dung trưng bày. Chỉ chứa các trường ĐƯỢC PHÉP sửa: cuộc thi,
+     bài dự thi, người thắng và hạng cố ý KHÔNG có mặt ở đây - đổi chúng phải
+     làm ở Contest Detail > Winner Panel. -->
+<div class="app-modal-overlay" id="hofEditOverlay">
+    <div class="app-modal-card hof-edit-card">
+        <h3 class="card-title"><i class="fa-solid fa-pen"></i> Edit Hall of Fame entry</h3>
+
+        <!-- Chỉ đọc: nhắc admin rõ cái gì không sửa được ở đây. -->
+        <div class="info-grid mb-24" id="hofEditContext"></div>
+
+        <form id="hofEditForm" class="settings-form" autocomplete="off">
+            <input type="hidden" id="hofEditId">
+            <div class="form-group">
+                <label for="hofEditPrize">Prize</label>
+                <input type="text" id="hofEditPrize" maxlength="255">
+            </div>
+            <div class="form-group">
+                <label for="hofEditAwardDescription">Award description</label>
+                <textarea id="hofEditAwardDescription" rows="2" maxlength="20000"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="hofEditStory">Story / Highlight</label>
+                <textarea id="hofEditStory" rows="4" maxlength="20000"></textarea>
+            </div>
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="hofEditDisplayImage">Display image URL</label>
+                    <input type="text" id="hofEditDisplayImage" maxlength="500"
+                           placeholder="Leave empty to use the entry image">
+                </div>
+                <div class="form-group">
+                    <label for="hofEditDisplayOrder">Display order</label>
+                    <input type="number" id="hofEditDisplayOrder" min="-9999" max="9999">
+                </div>
+            </div>
+            <label class="announcement-toggle">
+                <input type="checkbox" id="hofEditFeatured">
+                <span class="announcement-toggle-text">
+                    <span class="announcement-toggle-label">Featured</span>
+                    <span class="announcement-toggle-hint">Shown first on the public Hall of Fame.</span>
+                </span>
+            </label>
+            <label class="announcement-toggle">
+                <input type="checkbox" id="hofEditPublic">
+                <span class="announcement-toggle-text">
+                    <span class="announcement-toggle-label">Public</span>
+                    <span class="announcement-toggle-hint">Visible on /contests/winners.</span>
+                </span>
+            </label>
+            <label class="announcement-toggle">
+                <input type="checkbox" id="hofEditSendEmail">
+                <span class="announcement-toggle-text">
+                    <span class="announcement-toggle-label">Also notify by email</span>
+                    <span class="announcement-toggle-hint">
+                        The winner always gets a website notification. Tick this to send email too.
+                    </span>
+                </span>
+            </label>
+
+            <div class="app-modal-actions">
+                <button type="button" class="app-modal-btn app-modal-btn-secondary" id="hofEditCancel">Cancel</button>
+                <button type="submit" class="app-modal-btn">Save changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/admin-hall-of-fame.js"></script>

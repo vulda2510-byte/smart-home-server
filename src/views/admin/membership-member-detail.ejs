@@ -1,0 +1,31 @@
+<!-- Admin > Member Detail (Sprint 10 Part 1 - Membership Admin Center).
+     CHỈ ĐỌC - không có nút ghi nào ở trang này, đúng yêu cầu đề bài. Mọi thao
+     tác ghi (upgrade/downgrade/renew/cancel) nằm ở Subscription Management. -->
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Member Detail</h1>
+                <p class="page-subtitle">
+                    Read-only view. Manage this subscription from
+                    <a href="/admin/membership/subscriptions">Subscription Management</a>.
+                </p>
+            </div>
+        </div>
+
+        <div id="memberDetailBody">
+            <p class="text-muted">Loading member detail…</p>
+        </div>
+    </main>
+</div>
+
+<script id="memberDetailSubscriptionId" type="application/json"><%- JSON.stringify(subscriptionId) %></script>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/admin-membership-member-detail.js"></script>

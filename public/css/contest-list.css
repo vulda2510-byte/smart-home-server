@@ -263,3 +263,301 @@
     background-color: #000000 !important;
     color: #ffffff !important;
 }
+
+/* =========================================================================
+   SPRINT G - TRANG DANH SÁCH CUỘC THI: HUY HIỆU + Ô TÌM KIẾM/BỘ LỌC
+   =========================================================================
+   Chỉ đổi CÁCH TRÌNH BÀY. Không đụng tới id, không đụng tới class mà
+   contest-list.js bám vào, không đổi tham số truy vấn, không đổi cách lọc /
+   sắp xếp / phân trang.
+
+   Mọi bộ chọn dưới đây đều bắt đầu bằng .contests-list-page: các lớp bị ghi
+   đè (.card-img span, .btn, .search-premium, .select-premium) là lớp DÙNG
+   CHUNG cho nhiều trang, nên sửa thẳng vào chúng sẽ kéo theo cả những trang
+   không nằm trong phạm vi việc này.
+   ========================================================================= */
+
+/* -------------------------------------------------------------------------
+   1. HUY HIỆU TRÊN ẢNH THẺ CUỘC THI
+
+   NGUYÊN NHÂN GỐC của việc huy hiệu quá to (đo trên trình duyệt thật, khổ
+   1440px): contests.css có quy tắc
+
+       .featured-img span,
+       .card-img span { width:100%; height:100%; padding:20px;
+                        font-size:1rem; color:#d4af37; background:#f8f8f8; }
+
+   dành cho Ô GIỮ CHỖ khi thẻ không có ảnh. Nhưng huy hiệu cũng là <span> nằm
+   trong .card-img, mà `.card-img span` có độ ưu tiên (0,2,0) - cao hơn
+   `.contest-badge` (0,1,0) của contest.css - nên huy hiệu bị ăn nguyên bộ
+   thuộc tính đó: cao 68px, chữ 16px, đệm 20px, rộng tới 313px trên khung ảnh
+   chỉ 369x200. Hai huy hiệu chồng lên nhau thành 141px, tức 70% chiều cao
+   ảnh. Đồng thời mọi trạng thái đều bị ép về cùng một màu vàng-trên-xám nên
+   không còn phân biệt được ongoing / closed / featured.
+
+   Không sửa `.card-img span` (nó vẫn đang làm đúng việc của nó cho ô giữ
+   chỗ, và nó dùng chung với các trang Contest khác ngoài phạm vi). Thay vào
+   đó giành lại huy hiệu bằng bộ chọn (0,3,0) chỉ trong trang danh sách.
+   ------------------------------------------------------------------------- */
+.contests-list-page .contest-card-flags {
+    top: 10px;
+    left: 10px;
+    gap: 6px;
+    max-width: calc(100% - 20px); /* không bao giờ chạm mép ảnh */
+}
+
+.contests-list-page .contest-card-flags .contest-badge {
+    /* Bốn dòng đầu là phần gỡ bỏ ảnh hưởng của `.card-img span` */
+    display: inline-flex;
+    align-items: center;
+    width: auto;
+    height: auto;
+
+    padding: 3px 9px;
+    font-size: 0.62rem;
+    line-height: 1.5;
+    letter-spacing: 0.8px;
+    font-weight: 800;
+    text-transform: uppercase;
+    border-radius: 3px;   /* vuông vắn kiểu nhãn biên tập, không còn viên thuốc 20px */
+    white-space: nowrap;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); /* tách nhãn khỏi ảnh sáng */
+}
+
+/* Bộ màu: chỉ ĐEN / TRẮNG / VÀNG sẵn có.
+   - ongoing là thứ người dùng cần thấy nhất -> vàng đặc, chữ đen (8.55:1).
+     contest.css để chữ trắng trên vàng (2.46:1) - không đọc nổi ở cỡ 10px.
+   - closing soon trước đây là #b3261e (đỏ). Màu đó đang KHÔNG hiện ra (bị
+     .card-img span đè), và bảng màu của sprint này cấm thêm điểm nhấn đỏ,
+     nên chuyển thành đảo ngược của ongoing: nền đen, chữ vàng (8.55:1) -
+     vẫn khác hẳn các huy hiệu còn lại mà không thêm màu mới. */
+.contests-list-page .contest-card-flags .contest-badge-upcoming {
+    background: var(--white);
+    color: var(--text-color);
+    border: 1px solid #8A8A8A;
+}
+
+.contests-list-page .contest-card-flags .contest-badge-ongoing {
+    background: var(--primary-color);
+    color: var(--black);
+    border: 1px solid var(--primary-color);
+}
+
+.contests-list-page .contest-card-flags .contest-badge-closed {
+    background: var(--black);
+    color: #bdbdbd;
+    border: 1px solid var(--black);
+}
+
+.contests-list-page .contest-card-flags .contest-badge-closing {
+    background: var(--black);
+    color: var(--gold);
+    border: 1px solid var(--black);
+}
+
+.contests-list-page .contest-card-flags .contest-badge-featured {
+    background: var(--white);
+    color: var(--text-color);
+    border: 1px solid var(--gold-strong);
+}
+
+.contests-list-page .contest-card-flags .contest-badge-draft {
+    background: var(--white);
+    color: var(--text-muted);
+    border: 1px dashed #8A8A8A;
+}
+
+/* -------------------------------------------------------------------------
+   2. Ô TÌM KIẾM & BỘ LỌC
+
+   Cùng một quy cách với trang Recipes: khung viền 1px khép kín, bo góc 10px,
+   nền trắng, chữ đen, viền chuyển vàng kèm vòng sáng mờ khi focus.
+
+   Viền dùng #8A8A8A chứ không dùng --border-color (#E5E5E5): #E5E5E5 trên
+   nền trắng chỉ đạt ~1.3:1, dưới ngưỡng 3:1 mà WCAG 2.1 SC 1.4.11 đòi cho
+   đường viền của thành phần giao diện; #8A8A8A đạt ~3.5:1. Vẫn là xám trung
+   tính, không thêm màu mới.
+
+   KHÔNG dùng lại tên .filter-group / .filter-controls-row / .filter-dropdowns:
+   - .filter-group đã có chủ ngay trong chính tệp này (dòng 62-84) với
+     `background:#fff !important; border:1px solid #000 !important` - đặt
+     !important nên sẽ xoá mất mũi tên SVG của ô chọn và ép viền đen.
+   - .filter-controls-row do recipes.css khai báo trần là lưới 3 cột; trang
+     này chỉ có 2 nhóm con nên đo được cột 3 bỏ trống, nhóm danh mục bị nén
+     vào 360px và cao 430px, còn ba ô chọn bị đẩy xuống tận đáy cột 2.
+   - .filter-dropdowns bị recipe-access.css đổi thành cột ở khổ <=768px.
+   Vì vậy phần bố cục dùng tên riêng có tiền tố .contest-.
+   ------------------------------------------------------------------------- */
+.contest-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0; /* cho phép co lại trong lưới, nếu không sẽ nong trang ra */
+}
+
+.contest-filter-search { width: 100%; }
+
+.contest-filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+}
+
+.contest-filter-group-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+}
+
+/* Nhãn của từng ô nằm trong nhóm lùi một bậc so với nhãn nhóm "Filters". */
+.contest-filter-group .filter-label {
+    font-size: 0.68rem;
+    letter-spacing: 1.5px;
+}
+
+/* Ba ô chọn nằm CÙNG MỘT HÀNG trên máy tính để bàn. Lưới thay cho flex để
+   ba ô luôn rộng bằng nhau dù nội dung dài ngắn khác nhau. */
+.contest-filter-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-5);
+    align-items: end;
+}
+
+/* Hàng nút danh mục: vẫn là các nút bấm như cũ, chỉ tự xuống dòng khi hết chỗ. */
+.contest-category-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+/* Ô nhập tìm kiếm và ô chọn */
+.contests-list-page .search-premium,
+.contests-list-page .select-premium {
+    width: 100%;
+    height: 56px;
+    border: 1px solid #8A8A8A;
+    border-radius: 10px;
+    background-color: var(--white);
+    font-size: 1rem;
+    color: var(--text-color);
+    box-shadow: none;
+    transition: border-color var(--t-base) var(--ease),
+                box-shadow var(--t-base) var(--ease);
+}
+
+/* Tìm kiếm là hành động chính của trang nên cao hơn và chữ to hơn ô lọc. */
+.contests-list-page .search-premium {
+    height: 64px;
+    font-size: 1.08rem;
+    padding: 0 24px 0 56px; /* chừa chỗ cho kính lúp bên trái */
+}
+
+.contests-list-page .search-premium::placeholder {
+    color: var(--text-muted);
+    font-size: 1rem;
+}
+
+/* Ô chọn của trình duyệt tự vẽ mũi tên riêng - tắt appearance rồi vẽ lại
+   bằng ảnh nền SVG nội tuyến (không thêm tệp, không gọi mạng) để hai ô
+   trông giống hệt nhau trên mọi trình duyệt. Đúng mũi tên đang dùng ở
+   trang Recipes. */
+.contests-list-page .select-premium {
+    appearance: none;
+    -webkit-appearance: none;
+    padding: 0 44px 0 18px; /* chừa chỗ cho mũi tên bên phải */
+    font-weight: 600;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%23111111' stroke-width='1.6'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 18px center;
+}
+
+.contests-list-page .search-premium:hover,
+.contests-list-page .select-premium:hover {
+    border-color: var(--text-color);
+}
+
+/* Focus: viền vàng + vòng sáng mờ. Dùng box-shadow chứ không tăng
+   border-width, vì tăng border-width sẽ làm ô nhích 1px mỗi lần focus. */
+.contests-list-page .search-premium:focus,
+.contests-list-page .select-premium:focus {
+    outline: none;
+    border-color: var(--gold-strong);
+    box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.22);
+}
+
+/* Nút danh mục: contest-detail.css khai báo trần `.btn { border: none }` và
+   được nạp SAU tệp này, nên nút .btn-outline trên trang này đang mất hẳn
+   viền. Giành lại trong phạm vi trang, đồng thời chỉnh chiều cao/bo góc cho
+   khớp với ba ô chọn bên dưới. */
+/* `margin: 0` không phải thừa. Đo trên trình duyệt thật: mỗi nút danh mục
+   đang mang margin-top 6px (register.css dòng 129 khai báo trần cho `.btn`
+   của cả site) và riêng nút đang chọn còn thêm margin-bottom 40px
+   (contests.css dòng 363 khai báo trần cho `.btn-primary`). Hậu quả: hàng
+   nút cao 136px thay vì 84px và khoảng hở giữa hai dòng nút rộng gấp bảy
+   lần khoảng cách đã đặt. Hai quy tắc đó rò rỉ ra toàn site nên KHÔNG sửa ở
+   tệp gốc trong phạm vi việc này - chỉ vô hiệu hoá tại chỗ. */
+.contests-list-page .contest-category-pill {
+    margin: 0;
+    height: 38px;
+    padding: 0 16px;
+    display: inline-flex;
+    align-items: center;
+    border-radius: 8px;
+    font-size: 0.7rem;
+    letter-spacing: 1.2px;
+    transition: background-color var(--t-base) var(--ease),
+                border-color var(--t-base) var(--ease),
+                color var(--t-base) var(--ease);
+}
+
+.contests-list-page .contest-category-pill.btn-outline {
+    border: 1px solid #8A8A8A;
+    background-color: var(--white);
+    color: var(--text-color);
+}
+
+.contests-list-page .contest-category-pill.btn-outline:hover {
+    border-color: var(--text-color);
+    background-color: var(--white);
+    color: var(--text-color);
+}
+
+.contests-list-page .contest-category-pill.btn-primary {
+    border: 1px solid #d4af37; /* vàng sẵn có của khu Contest */
+}
+
+/* -------------------------------------------------------------------------
+   3. RESPONSIVE
+   ------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+    /* Ba ô chọn xếp chồng; ô tìm kiếm thấp lại một chút cho vừa màn hình. */
+    .contest-filter-fields {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-4);
+    }
+
+    .contests-list-page .search-premium {
+        height: 56px;
+        font-size: 1rem;
+        padding-left: 50px;
+    }
+
+    .contests-list-page .search-icon-svg { left: 18px; }
+
+    .contest-filter-group { gap: var(--space-4); }
+}
+
+@media (max-width: 480px) {
+    /* Huy hiệu nhỏ thêm một bậc: ảnh thẻ hẹp lại nhưng huy hiệu thì không tự
+       co, nếu để nguyên chúng sẽ chiếm phần lớn bề ngang ảnh. */
+    .contests-list-page .contest-card-flags .contest-badge {
+        font-size: 0.58rem;
+        padding: 2px 7px;
+        letter-spacing: 0.6px;
+    }
+}

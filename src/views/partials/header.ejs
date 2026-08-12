@@ -3,27 +3,48 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JamesThew | High-End Culinary</title>
+    <title><%= (locals.siteSettings && locals.siteSettings.general.siteName) || 'JamesThew' %> | High-End Culinary</title>
     <link rel="stylesheet" href="/css/style.css">
-    <link rel="stylesheet" href="/css/notify.css">
-     <link rel='stylesheet' href='https://cdn-uicons.flaticon.com/uicons-regular-rounded/css/uicons-regular-rounded.css'>
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <script src="/js/dom-utils.js"></script>
     <script src="/js/notify.js"></script>
+    <!-- Mẫu giao diện vòng đời dùng chung (Sprint G Phần 1) - nhãn trạng thái,
+         hộp thoại xác nhận, dải thông báo. Không tác dụng phụ khi nạp, giống
+         hai tệp tiện ích ở trên; moderation-ui.js (khu quản trị) dựng trên nó. -->
+    <script src="/js/lifecycle-ui.js"></script>
+    <!-- Chuông thông báo có mặt trên MỌI trang, nên nạp cùng chỗ với hai tệp
+         tiện ích dùng chung ở trên. Script tự thoát nếu trang không có chuông
+         (khách chưa đăng nhập). -->
+    <script src="/js/announcement-bell.js" defer></script>
+    <!-- Sprint G Phần 1: gắn class .active cho mục điều hướng đang xem.
+         Quy tắc CSS cho .nav a.active đã có sẵn nhưng trước đây không có gì
+         gắn class vào. Thuần hiển thị, không gọi API. -->
+    <script src="/js/header-nav.js" defer></script>
 </head>
 <body>
     <header class="header">
         <div class="container header-inner">
-            <a href="/" class="logo">JamesThew</a>
+            <a href="/" class="logo"><%= (locals.siteSettings && locals.siteSettings.general.siteName) || 'JamesThew' %></a>
             <nav class="nav">
                 <a href="/">Home</a>
                 <a href="/recipes">Recipes</a>
                 <a href="/contests">Contests</a>
                 <a href="/membership">Membership</a>
+                <!-- About Us là cửa vào Support Center (Feedback + Contact),
+                     nên nó phải có mặt trên thanh điều hướng của MỌI trang. -->
+                <a href="/about">About Us</a>
             </nav>
             <div class="header-actions">
     <% if (locals.user) { %>
-        <!-- Nếu đã đăng nhập: Hiện nút Profile và Logout -->
-        <a href="/profile" class="btn btn-outline-light">PROFILE</a>
-        <a href="/logout" class="btn btn-danger ms-2">LOGOUT</a>
+        <!-- Chuông thông báo (Sprint 6) đứng CẠNH menu Profile.
+             Chỉ hiện với người đã đăng nhập: Guest không nhận thông báo nào. -->
+        <%- include('announcement-bell') %>
+        <!-- Sprint G Phần 1 (mục 4.5): Profile/Logout là hành động phụ của
+             người đã đăng nhập nên trình bày dạng CHỮ, không còn khung nút.
+             Logout cũng bỏ luôn nền đỏ - đỏ nằm ngoài bảng màu đen/trắng/vàng.
+             Đường dẫn /profile và /logout giữ nguyên. -->
+        <a href="/profile" class="header-link">Profile</a>
+        <a href="/logout" class="header-link">Logout</a>
     <% } else { %>
         <!-- Nếu chưa đăng nhập: Hiện nút Login -->
         <a href="/login" class="btn btn-outline-light">Login</a>

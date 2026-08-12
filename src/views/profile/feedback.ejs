@@ -1,0 +1,95 @@
+<!-- Profile > Feedback (Sprint 7, Phần 2).
+     Cùng layout, cùng sidebar, cùng class với Recipes / Tips / Announcement. -->
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">My Feedback</h1>
+                <p class="page-subtitle">
+                    Everything you have sent through the Support Center. Feedback cannot be
+                    edited once submitted, and can only be withdrawn within
+                    <%= withdrawWindowHours %> hours.
+                </p>
+            </div>
+            <div class="viewport-actions">
+                <a href="/support/feedback" class="btn-gold-solid">Send new feedback</a>
+            </div>
+        </div>
+
+        <!-- Bộ lọc. Trạng thái và danh mục sinh từ service, không ghi cứng. -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-filter"></i> Search &amp; Filter</h3>
+
+            <div class="search-input-group admin-search">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="myFbSearch" placeholder="Search by ticket number or message…">
+            </div>
+
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Status</span>
+                    <select id="myFbStatus">
+                        <option value="">Any</option>
+                        <% statusOptions.forEach(s => { %>
+                            <!-- Góp ý bị đánh dấu spam không bao giờ hiển thị ở
+                                 đây (service ép), nên nó cũng không có mặt
+                                 trong bộ lọc. -->
+                            <% if (s !== 'spam') { %>
+                                <option value="<%= s %>"><%= statusLabels[s] %></option>
+                            <% } %>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Category</span>
+                    <select id="myFbCategory">
+                        <option value="">Any</option>
+                        <% categories.forEach(c => { %>
+                            <option value="<%= c.value %>"><%= c.label %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Rating</span>
+                    <select id="myFbRating">
+                        <option value="">Any</option>
+                        <% [5, 4, 3, 2, 1].forEach(r => { %>
+                            <option value="<%= r %>"><%= r %> star<%= r > 1 ? 's' : '' %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="myFbReset" class="btn-gold-outline">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="flex-between mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-comment-dots"></i> Submitted Feedback</h3>
+                <span class="text-muted text-sm" id="myFbShown">—</span>
+            </div>
+
+            <div id="myFbList" class="feedback-list">
+                <div class="empty-state">
+                    <i class="fa-regular fa-hourglass empty-state-icon"></i>
+                    <p class="empty-state-title">Loading your feedback…</p>
+                </div>
+            </div>
+
+            <div class="admin-pagination" id="myFbPagination"></div>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<!-- Bộ vẽ lịch sử dùng chung (timeline / reply history / notification history).
+     Phải nạp TRƯỚC script của trang vì trang đọc window.renderSupportTimeline. -->
+<script src="/js/support-timeline.js"></script>
+<script src="/js/profile-feedback.js"></script>

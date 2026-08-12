@@ -1,0 +1,156 @@
+<%- include('../partials/header') %>
+
+<%
+    const formTip = locals.tip || null;
+    const hasImage = !!(formTip && formTip.thumbnail_url);
+%>
+
+<main class="container mt-section tip-form-page"
+      data-mode="<%= mode %>"
+      data-tip-id="<%= formTip ? formTip.id : '' %>">
+
+    <nav class="breadcrumb premium-breadcrumb">
+        <a href="/">Home</a> <span>/</span>
+        <a href="/recipes#cooking-tips">Cooking Tips</a> <span>/</span>
+        <a href="/profile/tips">My Tips</a> <span>/</span>
+        <span class="text-muted"><%= mode === 'edit' ? 'Edit' : 'Create' %></span>
+    </nav>
+
+    <section class="recipes-header text-center mt-30">
+        <h1 class="section-title"><%= mode === 'edit' ? 'Edit Cooking Tip' : 'Share a Cooking Tip' %></h1>
+        <p class="text-muted" style="max-width: 600px; margin: 0 auto;">
+            A tip is one useful idea, not a full recipe — a technique, a substitution or a fix
+            that saves someone else time in the kitchen.
+        </p>
+    </section>
+
+    <div id="tipFormAlert" class="card p-20 mt-30 text-center" hidden></div>
+
+    <form id="tipForm" class="mt-30" novalidate>
+
+        <!-- ===== 1. Nội dung ===== -->
+        <section class="card p-20">
+            <h2 class="section-title" style="font-size: 1.4rem;">Basic Information</h2>
+
+            <div class="mt-15">
+                <label class="form-label" for="fieldTipTitle">Title *</label>
+                <input type="text" id="fieldTipTitle" name="title" class="form-input" maxlength="255" required
+                       placeholder="e.g. Stop garlic from burning in a hot pan"
+                       value="<%= formTip ? formTip.title : '' %>">
+                <p class="text-muted text-sm mt-10">Lead with the outcome, not the ingredient — it is what people scan for.</p>
+            </div>
+
+            <div class="mt-15">
+                <label class="form-label" for="fieldTipContent">
+                    Tip *
+                    <span id="tipCharCount" class="tip-char-count"></span>
+                </label>
+                <textarea id="fieldTipContent" name="content" class="form-input" rows="10"
+                          maxlength="20000" required
+                          placeholder="Explain what to do and why it works. Line breaks are kept exactly as you type them."><%= formTip ? formTip.content : '' %></textarea>
+                <p class="text-muted text-sm mt-10">Two or three short paragraphs is usually plenty.</p>
+            </div>
+
+            <div class="mt-15">
+                <label class="form-label" for="fieldTipStatus">Status</label>
+                <select id="fieldTipStatus" name="status" class="form-input select-premium">
+                    <% statusOptions.forEach(st => { %>
+                        <option value="<%= st %>" <%= formTip && formTip.status === st ? 'selected' : '' %>><%= st %></option>
+                    <% }) %>
+                </select>
+                <p class="text-muted text-sm mt-10">
+                    <strong>Draft</strong> is visible only to you. <strong>Published</strong> appears in the
+                    Cooking Tips section for everyone.
+                </p>
+            </div>
+
+            <% if (access && access.isAdmin) { %>
+                <!-- Chỉ admin mới đặt được Featured (Manage Featured Tips).
+                     Cùng khuôn với ô "Featured on the home page" của recipe-form. -->
+                <label class="form-checkbox-group mt-15" style="display: flex; align-items: center; gap: 10px;">
+                    <input type="checkbox" id="fieldTipFeatured" name="is_featured" style="width: 18px; height: 18px;"
+                           <%= formTip && formTip.is_featured ? 'checked' : '' %>>
+                    <span>Feature this tip</span>
+                </label>
+            <% } %>
+        </section>
+
+        <!-- ===== 2. Ảnh ===== -->
+        <section class="card p-20 mt-30">
+            <h2 class="section-title" style="font-size: 1.4rem;">Image</h2>
+            <p class="text-muted text-sm mt-10">Optional. A photo helps your tip stand out in the gallery.</p>
+
+            <div class="tip-upload-row mt-15">
+                <div class="tip-upload-col">
+                    <label class="form-label" for="fieldTipImageFile">Upload from your device</label>
+                    <input type="file" id="fieldTipImageFile" class="form-input" accept="image/*">
+                    <p class="text-muted text-sm mt-10">
+                        JPG, PNG, GIF or WebP · up to 5&nbsp;MB · landscape crops look best.
+                        The image uploads as soon as you pick it.
+                    </p>
+                    <span id="tipUploadStatus" class="tip-upload-status" role="status" aria-live="polite"></span>
+
+                    <div class="mt-15">
+                        <label class="form-label" for="fieldTipThumbnail">Image URL</label>
+                        <input type="text" id="fieldTipThumbnail" name="thumbnail_url" class="form-input" maxlength="255"
+                               placeholder="/uploads/tips/... or https://..."
+                               value="<%= formTip ? (formTip.thumbnail_url || '') : '' %>">
+                        <p class="text-muted text-sm mt-10">
+                            Filled in automatically after an upload. Paste your own URL here, or clear
+                            the box to remove the image.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Khung xem trước: LUÔN có kích thước cố định. Khi chưa có ảnh
+                     thì hiện ô giữ chỗ chứ KHÔNG render thẻ ảnh với src rỗng -
+                     src rỗng khiến trình duyệt tải lại chính trang hiện tại rồi
+                     báo lỗi ra console. -->
+                <figure class="tip-image-preview" id="tipImagePreview">
+                    <% if (hasImage) { %>
+                        <img id="tipImagePreviewImg" src="<%= formTip.thumbnail_url %>" alt="Tip image preview"
+                             data-fallback-icon="💡" data-fallback-class="media-fallback">
+                    <% } else { %>
+                        <span class="media-fallback" aria-label="No image selected">💡</span>
+                    <% } %>
+                </figure>
+            </div>
+        </section>
+
+        <!-- ===== 3. Danh mục (đọc từ bảng categories dùng chung với Recipes) ===== -->
+        <section class="card p-20 mt-30">
+            <h2 class="section-title" style="font-size: 1.4rem;">Categories</h2>
+            <p class="text-muted text-sm mt-10">Helps people find your tip when they filter the Cooking Tips section.</p>
+            <% if (!categories || categories.length === 0) { %>
+                <p class="text-muted mt-15">No categories are available yet.</p>
+            <% } else { %>
+                <div class="filter-categories gap-buttons mt-15" style="flex-wrap: wrap;">
+                    <% categories.forEach(cat => { %>
+                        <label class="form-checkbox-group" style="display: inline-flex; align-items: center; gap: 8px; margin-right: 16px;">
+                            <input type="checkbox" class="tip-category-checkbox" value="<%= cat.id %>"
+                                   <%= selectedCategoryIds.includes(cat.id) ? 'checked' : '' %>>
+                            <span><%= cat.name %></span>
+                        </label>
+                    <% }) %>
+                </div>
+            <% } %>
+        </section>
+
+        <!-- ===== Hành động ===== -->
+        <section class="mt-30 flex-between gap-buttons">
+            <a href="/profile/tips" class="btn btn-outline">Cancel</a>
+            <div class="gap-buttons">
+                <% if (mode === 'edit') { %>
+                    <button type="button" id="deleteTipFormBtn" class="btn btn-danger" data-tip-id="<%= formTip.id %>">Delete Tip</button>
+                <% } %>
+                <button type="submit" id="submitTipBtn" class="btn btn-primary">
+                    <%= mode === 'edit' ? 'Save Changes' : 'Publish Tip' %>
+                </button>
+            </div>
+        </section>
+    </form>
+</main>
+
+<script src="/js/tip-form.js"></script>
+
+<%- include('../partials/footer') %>

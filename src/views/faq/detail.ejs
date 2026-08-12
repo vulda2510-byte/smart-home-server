@@ -1,0 +1,155 @@
+<%- include('../partials/header') %>
+
+<!-- /faq/:id (Sprint 8, Phần 2) - một mục FAQ.
+     Chứa đủ những gì đề bài liệt kê: Question, Answer, Category, Last Updated,
+     Helpful, Related FAQs - cộng Related Rules (tích hợp module Rules) và lối đi
+     tiếp sang Support Center ở cuối trang. -->
+<div class="faq-page faq-detail">
+    <section class="faq-hero">
+        <div class="container">
+            <p class="faq-eyebrow">
+                <a href="/faq">Help Center</a> &rsaquo; <%= faq.categoryLabel %>
+            </p>
+            <h1 class="faq-title"><%= faq.title %></h1>
+
+            <p class="faq-detail-meta">
+                <span class="faq-detail-cat"><%= faq.categoryLabel %></span>
+                <span class="faq-detail-dot">&middot;</span>
+                <span>
+                    Last updated
+                    <time datetime="<%= new Date(faq.updatedAt).toISOString() %>">
+                        <%= new Date(faq.updatedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %>
+                    </time>
+                </span>
+                <% if (faq.helpfulPercentage !== null) { %>
+                    <span class="faq-detail-dot">&middot;</span>
+                    <span><%= faq.helpfulPercentage %>% found this helpful</span>
+                <% } %>
+            </p>
+        </div>
+    </section>
+
+    <div class="container faq-container">
+        <div class="faq-detail-layout">
+            <article class="faq-detail-main">
+                <div class="content-card">
+                    <h2 class="faq-detail-label">Question</h2>
+                    <!-- Văn bản thuần do admin nhập; EJS tự thoát HTML và CSS giữ
+                         các lần xuống dòng (white-space: pre-wrap). -->
+                    <p class="faq-detail-question"><%= faq.question %></p>
+
+                    <h2 class="faq-detail-label">Answer</h2>
+                    <div class="faq-detail-answer"><%= faq.answer %></div>
+                </div>
+
+                <!-- ============================================================
+                     HELPFUL - chỉ Yes/No, thay cho thang điểm cũ
+                     ============================================================ -->
+                <section class="content-card faq-helpful" id="faqHelpful"
+                         data-faq-id="<%= faq.id %>"
+                         data-vote="<%= viewerVote || '' %>">
+                    <h2 class="faq-helpful-title">Was this answer helpful?</h2>
+
+                    <div class="faq-helpful-actions">
+                        <button type="button" class="faq-helpful-btn<%= viewerVote === 'helpful' ? ' is-chosen' : '' %>"
+                                data-helpful="true" id="faqHelpfulYes">
+                            <i class="fa-regular fa-thumbs-up"></i> Yes
+                        </button>
+                        <button type="button" class="faq-helpful-btn<%= viewerVote === 'not_helpful' ? ' is-chosen' : '' %>"
+                                data-helpful="false" id="faqHelpfulNo">
+                            <i class="fa-regular fa-thumbs-down"></i> No
+                        </button>
+                    </div>
+
+                    <p class="faq-helpful-counts" id="faqHelpfulCounts">
+                        <span id="faqHelpfulYesCount"><%= faq.helpfulCount %></span> helpful
+                        &middot;
+                        <span id="faqHelpfulNoCount"><%= faq.notHelpfulCount %></span> not helpful
+                    </p>
+
+                    <p class="form-feedback" id="faqHelpfulResult" role="status" aria-live="polite"></p>
+                </section>
+
+                <!-- ============================================================
+                     NEED MORE HELP - FAQ trước, Support Center sau
+                     ============================================================ -->
+                <section class="faq-next">
+                    <h2 class="faq-next-title">Need more help?</h2>
+                    <div class="faq-next-grid">
+                        <a href="/support/feedback" class="faq-next-card">
+                            <span class="faq-next-kicker">Support Center</span>
+                            <span class="faq-next-name">Send Feedback</span>
+                            <span class="faq-next-text">Rate your experience or report a bug.</span>
+                        </a>
+                        <a href="/support/contact" class="faq-next-card">
+                            <span class="faq-next-kicker">Support Center</span>
+                            <span class="faq-next-name">Contact Support</span>
+                            <span class="faq-next-text">Anything that needs a direct reply.</span>
+                        </a>
+                        <a href="/faq#faqAsk" class="faq-next-card">
+                            <span class="faq-next-kicker">Help Center</span>
+                            <span class="faq-next-name">Ask a Question</span>
+                            <span class="faq-next-text">Not covered here? Send it to us.</span>
+                        </a>
+                    </div>
+                    <p class="faq-next-mail">
+                        Prefer email? Write to
+                        <a href="mailto:<%= supportEmail %>"><%= supportEmail %></a>.
+                    </p>
+                </section>
+            </article>
+
+            <!-- ============================================================
+                 CỘT PHẢI - Related FAQs + Related Rules
+                 ============================================================ -->
+            <aside class="faq-detail-side">
+                <% if (related && related.length) { %>
+                    <section class="faq-block">
+                        <h2 class="faq-block-title">Related questions</h2>
+                        <ul class="faq-mini-list">
+                            <% related.forEach(item => { %>
+                                <li>
+                                    <a href="/faq/<%= item.id %>"><%= item.title %></a>
+                                    <span class="faq-mini-date"><%= item.categoryLabel %></span>
+                                </li>
+                            <% }) %>
+                        </ul>
+                    </section>
+                <% } %>
+
+                <!-- Tích hợp module Rules. CHỈ liên kết - không chép một dòng nội
+                     dung quy định nào sang FAQ. Khối này biến mất khi mục chưa
+                     được gắn nhóm quy định, thay vì hiện một danh sách ngẫu nhiên. -->
+                <% if (relatedRules && relatedRules.length) { %>
+                    <section class="faq-block faq-block-rules">
+                        <h2 class="faq-block-title">Related rules</h2>
+                        <p class="faq-block-lead">
+                            The policies behind this answer.
+                        </p>
+                        <ul class="faq-mini-list">
+                            <% relatedRules.forEach(rule => { %>
+                                <li>
+                                    <a href="<%= rule.href %>"><%= rule.title %></a>
+                                    <span class="faq-mini-date"><%= rule.ruleTypeLabel %></span>
+                                </li>
+                            <% }) %>
+                        </ul>
+                        <a href="/rules" class="btn-gold-outline faq-block-cta">All rules</a>
+                    </section>
+                <% } %>
+
+                <section class="faq-block">
+                    <h2 class="faq-block-title">Browse</h2>
+                    <ul class="faq-mini-list">
+                        <li><a href="/faq">All questions</a></li>
+                        <li><a href="/faq?category=<%= encodeURIComponent(faq.category) %>">More in <%= faq.categoryLabel %></a></li>
+                    </ul>
+                </section>
+            </aside>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/faq-detail.js"></script>

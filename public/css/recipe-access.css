@@ -1,0 +1,174 @@
+/* public/css/recipe-access.css
+   Bổ sung cho module Recipes: huy hiệu cấp gói, ổ khoá, lời mời nâng cấp,
+   trạng thái rỗng và các dòng nhập liệu động của form.
+   KHÔNG thiết kế lại giao diện - chỉ thêm class mới, không sửa class có sẵn. */
+
+/* ---------- Huy hiệu cấp gói: Free / Premium / VIP ----------
+   Bám đúng ngôn ngữ của trang Membership (.popular-tag / .hero-badge):
+   viên thuốc bo tròn, chữ hoa, letter-spacing rộng, font-weight 800,
+   và dùng biến --primary-color (vàng gold) thay cho mã màu rời rạc. */
+.tier-badge {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.tier-badge-free {
+    background: var(--bg-alt);
+    color: var(--text-muted);
+    border: 1px solid var(--border-color);
+}
+
+/* Premium: nền vàng gold đặc, giống .popular-tag trên thẻ gói */
+.tier-badge-premium {
+    background: var(--primary-color);
+    color: var(--white);
+    border: 1px solid var(--primary-color);
+}
+
+/* Gói cao nhất - dùng cho VIP và mọi gói đắt hơn Premium thêm sau này */
+.tier-badge-vip {
+    background: var(--black);
+    color: var(--primary-color);
+    border: 1px solid var(--primary-color);
+}
+
+/* ---------- Thẻ công thức bị khoá ---------- */
+.recipe-card-locked .card-img {
+    position: relative;
+}
+
+.recipe-card-locked .card-img img {
+    filter: blur(4px) grayscale(35%);
+    transform: scale(1.04); /* che viền mờ do blur */
+}
+
+.recipe-lock-icon {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.9rem;
+    background: rgba(0, 0, 0, 0.28);
+    pointer-events: none;
+}
+
+.recipe-lock-note {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.78rem;
+    opacity: 0.8;
+}
+
+/* ---------- Lời mời nâng cấp ---------- */
+/* Sprint G Phần 1: TÁCH .recipes-upgrade-banner ra khỏi quy tắc chung này.
+
+   Dải mời nâng cấp ở đầu trang Recipes nay không còn viền và bóng đổ: nó là
+   một dòng thông báo nằm trong mạch nội dung, không phải một thẻ nổi lên
+   khỏi trang. Viền trái 3px + bo góc 16px + bóng vàng khiến nó đọc ra như
+   một thành phần của giao diện khác hẳn phần còn lại của trang.
+
+   .recipe-locked-panel GIỮ NGUYÊN trang trí cũ - nó là khối chặn nội dung ở
+   trang chi tiết công thức, cần nổi bật, và không nằm trong yêu cầu này. */
+.recipe-locked-panel {
+    border-left: 3px solid var(--primary-color);
+    border-radius: 16px; /* khớp bán kính .plan-card của trang Membership */
+    box-shadow: 0 10px 30px rgba(197, 160, 89, 0.10);
+}
+
+.recipes-upgrade-banner {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.recipe-locked-thumb img {
+    filter: blur(6px) grayscale(35%);
+}
+
+/* ---------- Trạng thái rỗng ---------- */
+.recipes-empty {
+    grid-column: 1 / -1;
+    padding: 48px 16px;
+    text-align: center;
+}
+
+.recipes-empty-icon {
+    font-size: 2.4rem;
+    display: block;
+    margin-bottom: 12px;
+    opacity: 0.5;
+}
+
+/* ---------- Thông báo lỗi xác thực trên form ---------- */
+.form-error-list {
+    margin: 0;
+    padding-left: 18px;
+    text-align: left;
+}
+
+.form-error-list li {
+    margin: 4px 0;
+}
+
+.field-error {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.8rem;
+    color: #b3261e;
+}
+
+.form-input.is-invalid {
+    border-color: #b3261e;
+}
+
+/* ---------- Dòng nhập liệu động của form ---------- */
+.nested-row {
+    gap: 12px;
+}
+
+.nested-empty {
+    font-size: 0.85rem;
+    opacity: 0.7;
+    margin: 8px 0;
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 768px) {
+    /* Các hàng bộ lọc / nhập liệu vốn nằm ngang -> xuống dòng trên màn hình hẹp */
+    .filter-controls-row,
+    .filter-dropdowns,
+    .nested-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .filter-controls-row > *,
+    .filter-dropdowns > *,
+    .nested-row > * {
+        width: 100%;
+    }
+
+    .filter-categories {
+        flex-wrap: wrap;
+    }
+
+    /* Bảng quản trị: nút hành động xuống hàng thay vì tràn ngang */
+    .admin-recipe-row .flex-between {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .profile-recipe-footer {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+}

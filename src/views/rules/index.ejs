@@ -1,0 +1,56 @@
+<%- include('../partials/header') %>
+
+<!-- /rules (Sprint 8, Phần 1) - trang tổng của module Rule.
+     Ba nhóm KHÔNG ghi cứng trong markup: chúng sinh từ Rule.TYPE_META qua
+     service, nên thêm một nhóm quy định sau này không phải sửa view này.
+
+     Trang công khai: khách chưa đăng nhập vẫn đọc được. -->
+<div class="rules-page">
+    <section class="rules-hero">
+        <div class="container">
+            <p class="rules-eyebrow">James Thew</p>
+            <h1 class="rules-title">Rules</h1>
+            <p class="rules-lead">
+                The rules that apply across James Thew — how to use the website, what we
+                expect from a published recipe, and how our contests are run. Choose a
+                section below to read it in full.
+            </p>
+        </div>
+    </section>
+
+    <div class="container rules-container">
+        <div class="rules-group-grid">
+            <% groups.forEach(group => { %>
+                <!-- Mỗi thẻ là một LỐI VÀO, đúng như đề bài: bấm vào mở trang riêng. -->
+                <a href="<%= group.href %>" class="rules-group-card">
+                    <span class="rules-group-kicker"><%= group.shortLabel %></span>
+                    <h2 class="rules-group-title"><%= group.label %></h2>
+                    <p class="rules-group-text"><%= group.description %></p>
+
+                    <span class="rules-group-meta">
+                        <% if (group.total) { %>
+                            <span><%= group.total %> rule<%= group.total > 1 ? 's' : '' %></span>
+                            <% if (group.lastUpdated) { %>
+                                <span class="rules-group-dot">&middot;</span>
+                                <span>Updated <%= new Date(group.lastUpdated).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) %></span>
+                            <% } %>
+                        <% } else { %>
+                            <!-- Nói thật khi một nhóm chưa có nội dung, thay vì để thẻ
+                                 trông như đầy đủ rồi dẫn người đọc tới trang rỗng. -->
+                            <span>Coming soon</span>
+                        <% } %>
+                    </span>
+
+                    <span class="rules-group-cta">Read <%= group.shortLabel %> Rules &rsaquo;</span>
+                </a>
+            <% }) %>
+        </div>
+
+        <p class="rules-footnote">
+            Have a question these rules do not answer?
+            <a href="/support/contact">Contact our support team</a>.
+        </p>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

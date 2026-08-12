@@ -1,0 +1,163 @@
+<%- include('../partials/header') %>
+
+<!-- Support Center > Feedback (Sprint 7, Phần 2).
+     Danh mục, cửa sổ rút lại và email hỗ trợ đều do service đưa xuống - không
+     ghi cứng trong markup. Khách và thành viên dùng CHUNG biểu mẫu này; chỉ
+     khối thông tin liên hệ đổi. -->
+<div class="feedback-page">
+    <section class="feedback-hero">
+        <div class="container">
+            <p class="feedback-eyebrow">Support Center</p>
+            <h1 class="feedback-title">Send Feedback</h1>
+            <p class="feedback-lead">
+                Tell us what is working and what is not. Every submission is read by our
+                support team, and you will receive a reply on the website
+                <% if (signedIn) { %>and by email if you have email notifications enabled<% } %>.
+            </p>
+            <p class="feedback-lead">
+                Looking for business or account help instead?
+                Write to <a href="mailto:<%= supportEmail %>"><%= supportEmail %></a>.
+            </p>
+        </div>
+    </section>
+
+    <div class="container feedback-container">
+        <div class="content-card">
+            <form id="feedbackForm" class="feedback-form" autocomplete="off" novalidate>
+
+                <!-- 1. Đánh giá tổng thể -->
+                <div class="form-group">
+                    <label class="feedback-label" for="fbRating5">Overall Rating <span class="req">*</span></label>
+                    <!-- Các nút radio xếp NGƯỢC trong DOM để quy tắc CSS ~ tô
+                         sáng được các sao bên trái sao đang chọn. -->
+                    <div class="star-rating" id="fbRating">
+                        <% [5, 4, 3, 2, 1].forEach(star => { %>
+                            <input type="radio" name="rating" id="fbRating<%= star %>"
+                                   value="<%= star %>" required>
+                            <label for="fbRating<%= star %>"
+                                   title="<%= star %> star<%= star > 1 ? 's' : '' %>">&#9733;</label>
+                        <% }) %>
+                    </div>
+                    <p class="field-hint" id="fbRatingHint">Select a rating from 1 to 5 stars.</p>
+                </div>
+
+                <!-- 2. Danh mục -->
+                <div class="form-group">
+                    <label class="feedback-label" for="fbCategory">Category <span class="req">*</span></label>
+                    <select id="fbCategory" name="category" required>
+                        <% categories.forEach(cat => { %>
+                            <option value="<%= cat.value %>"><%= cat.label %></option>
+                        <% }) %>
+                    </select>
+                </div>
+
+                <!-- 3. Nội dung -->
+                <div class="form-group">
+                    <label class="feedback-label" for="fbMessage">Your Feedback <span class="req">*</span></label>
+                    <textarea id="fbMessage" name="message" rows="6" minlength="10" maxlength="20000"
+                              placeholder="Describe what happened, what you expected, and how we can improve." required></textarea>
+                    <p class="field-hint">At least 10 characters.</p>
+                </div>
+
+                <!-- 4. Thông tin liên hệ -->
+                <fieldset class="feedback-fieldset">
+                    <legend>Contact Information</legend>
+
+                    <% if (signedIn) { %>
+                        <!-- Thành viên KHÔNG bị hỏi lại. Khối này chỉ để hiển
+                             thị; server lấy danh tính từ phiên đăng nhập chứ
+                             không tin vào bất cứ giá trị nào gửi lên. -->
+                        <p class="feedback-account">
+                            Sending as <strong><%= contact.name %></strong>
+                            (<%= contact.email %>).
+                        </p>
+                        <p class="field-hint">
+                            We use your account details, so there is nothing to fill in here.
+                        </p>
+                    <% } else { %>
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label class="feedback-label" for="fbName">Name <span class="req">*</span></label>
+                                <input type="text" id="fbName" name="guestName" maxlength="150" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="feedback-label" for="fbEmail">Email <span class="req">*</span></label>
+                                <input type="email" id="fbEmail" name="guestEmail" maxlength="255" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="feedback-label" for="fbPhone">Phone <span class="optional">(optional)</span></label>
+                            <input type="tel" id="fbPhone" name="guestPhone" maxlength="50">
+                        </div>
+
+                        <!-- Chống spam. Thử thách do server sinh và tự ký, nạp
+                             bằng JS - xem public/js/feedback.js. -->
+                        <div class="form-group" id="fbCaptchaGroup">
+                            <label class="feedback-label" for="fbCaptchaAnswer">
+                                Anti-spam check <span class="req">*</span>
+                            </label>
+                            <div class="captcha-row">
+                                <span class="captcha-question" id="fbCaptchaQuestion">Loading…</span>
+                                <input type="text" id="fbCaptchaAnswer" name="captchaAnswer"
+                                       inputmode="numeric" maxlength="20" required>
+                                <button type="button" class="btn-gold-outline" id="fbCaptchaRefresh">New question</button>
+                            </div>
+                            <input type="hidden" id="fbCaptchaToken" name="captchaToken">
+                        </div>
+
+                        <!-- Bẫy mật: người thật không nhìn thấy trường này nên
+                             không bao giờ điền. Ẩn bằng CSS, không dùng
+                             type="hidden" (bot điền được cả hai như nhau, nhưng
+                             trường nhìn-thấy-được mới lừa được bot điền tự động). -->
+                        <div class="hp-field" aria-hidden="true">
+                            <label for="fbWebsite">Leave this field empty</label>
+                            <input type="text" id="fbWebsite" name="website" tabindex="-1" autocomplete="off">
+                        </div>
+                    <% } %>
+                </fieldset>
+
+                <!-- Ngữ cảnh trang gửi: giúp lần lỗi. Người dùng không nhập. -->
+                <input type="hidden" id="fbSourceType" name="sourceType">
+                <input type="hidden" id="fbSourceId" name="sourceId">
+                <input type="hidden" id="fbPageUrl" name="pageUrl">
+
+                <p class="feedback-note">
+                    Feedback cannot be edited after it is sent.
+                    <% if (signedIn) { %>
+                        You can withdraw it from
+                        <a href="/profile/feedback">Profile &rsaquo; Feedback</a>
+                        within <%= withdrawWindowHours %> hours.
+                    <% } else { %>
+                        Sign in before sending if you want to track its status and withdraw it
+                        within <%= withdrawWindowHours %> hours.
+                    <% } %>
+                </p>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-gold-solid" id="fbSubmit">Send Feedback</button>
+                </div>
+
+                <p class="form-feedback" id="fbResult" role="status" aria-live="polite"></p>
+            </form>
+        </div>
+
+        <!-- Màn xác nhận, thay chỗ biểu mẫu sau khi gửi thành công. -->
+        <div class="content-card feedback-success" id="fbSuccess" hidden>
+            <h2 class="feedback-success-title">Thank you for your feedback.</h2>
+            <p class="feedback-success-text">
+                Your reference number is <strong id="fbTicket"></strong>. Please keep it for
+                future correspondence.
+            </p>
+            <div class="form-actions">
+                <% if (signedIn) { %>
+                    <a href="/profile/feedback" class="btn-gold-solid">View my feedback</a>
+                <% } %>
+                <a href="/about" class="btn-gold-outline">Back to About Us</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/feedback.js"></script>

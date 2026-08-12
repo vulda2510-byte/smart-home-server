@@ -1,0 +1,159 @@
+
+<%
+    // Quyền tổ chức lấy thẳng từ access - view KHÔNG tự suy luận lại cấp thành viên.
+    const canHost = !!(locals.access && access.canAuthor);
+    const myContests = locals.contests || [];
+    const publishedCount = myContests.filter(c => !c.isDraft).length;
+    const draftCount = myContests.length - publishedCount;
+
+    const shortDate = value => value
+        ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+        : null;
+%>
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">My Contests</h1>
+                <p class="page-subtitle">Contests you host. Drafts are only visible to you.</p>
+            </div>
+            <% if (canHost) { %>
+                <a href="/contests/new" class="btn-gold-outline">+ Host a Contest</a>
+            <% } else { %>
+                <a href="/membership" class="btn-gold-outline">Upgrade to host contests</a>
+            <% } %>
+        </div>
+
+        <% if (!canHost) { %>
+            <div class="content-card recipes-upgrade-banner" style="padding: 16px 20px;">
+                <p class="text-muted" style="margin: 0;">
+                    🔒 Your <strong><%= locals.membership && membership.planName ? membership.planName : 'Free' %></strong>
+                    plan lets you read every contest on the site. Hosting your own contest is
+                    available on paid plans.
+                    <a href="/membership" class="text-link">See plans</a>.
+                </p>
+            </div>
+        <% } %>
+
+        <div class="content-card">
+            <div class="sub-tab-buttons">
+                <button class="sub-tab-btn active" data-sub="my-contests">
+                    My Contests <span class="sub-tab-count"><%= myContests.length %></span>
+                </button>
+                <% if (myContests.length > 0) { %>
+                    <span class="text-muted text-sm" style="margin-left:auto; align-self:center;">
+                        <%= publishedCount %> published · <%= draftCount %> draft<%= draftCount === 1 ? '' : 's' %>
+                    </span>
+                <% } %>
+            </div>
+
+            <div class="sub-panel active" id="sub-my-contests">
+                <% if (myContests.length === 0) { %>
+                    <div class="empty-state">
+                        <i class="fa-solid fa-trophy empty-state-icon"></i>
+                        <p class="empty-state-title">You haven't hosted a contest yet</p>
+                        <p class="empty-state-text">
+                            <% if (canHost) { %>
+                                Set a theme, a deadline and a prize — members can then submit one dish each.
+                            <% } else { %>
+                                Contests you host will appear here.
+                            <% } %>
+                        </p>
+                        <% if (canHost) { %>
+                            <a href="/contests/new" class="btn-gold-outline">Host your first contest</a>
+                        <% } else { %>
+                            <a href="/contests/list" class="btn-gold-outline">Browse Contests</a>
+                        <% } %>
+                    </div>
+                <% } else { %>
+                    <div class="profile-recipes-grid">
+                        <% myContests.forEach(c => { %>
+                            <article class="profile-recipe-card">
+                                <a href="/contests/detail/<%= c.id %>" class="profile-recipe-thumb">
+                                    <% if (c.thumbnail_url) { %>
+                                        <!-- Ảnh hỏng sẽ được dom-utils.js thay bằng đúng ô giữ chỗ
+                                             dưới đây, nên không bao giờ hiện biểu tượng ảnh vỡ. -->
+                                        <img src="<%= c.thumbnail_url %>" alt="<%= c.title %>" loading="lazy"
+                                             data-fallback-icon="🏆" data-fallback-class="media-fallback">
+                                    <% } else { %>
+                                        <span class="media-fallback" aria-label="No image">🏆</span>
+                                    <% } %>
+                                    <% if (c.is_featured) { %>
+                                        <span class="recipe-flag recipe-flag-premium">Featured</span>
+                                    <% } %>
+                                </a>
+
+                                <div class="profile-recipe-body">
+                                    <h4 class="profile-recipe-title">
+                                        <a href="/contests/detail/<%= c.id %>"><%= c.title %></a>
+                                    </h4>
+
+                                    <div class="profile-recipe-meta">
+                                        <span class="contest-badge contest-badge-<%= c.status %>"><%= c.status %></span>
+                                        <% if (c.isDraft) { %>
+                                            <span class="contest-badge contest-badge-draft">Draft</span>
+                                        <% } %>
+                                        <% if (c.is_banned) { %>
+                                            <span class="contest-badge contest-badge-rejected">Locked</span>
+                                        <% } %>
+                                        <% if (c.isClosingSoon && !c.isDraft) { %>
+                                            <span class="contest-badge contest-badge-closing">Closing soon</span>
+                                        <% } %>
+                                        <% (c.categories || []).slice(0, 2).forEach(cat => { %>
+                                            <span class="recipe-badge"><%= cat.name %></span>
+                                        <% }) %>
+                                    </div>
+
+                                    <div class="profile-recipe-meta">
+                                        <% if (c.created_at) { %>
+                                            <span class="meta-item">
+                                                <i class="fa-regular fa-clock"></i> Created <%= shortDate(c.created_at) %>
+                                            </span>
+                                        <% } %>
+                                        <span class="meta-item">
+                                            <i class="fa-regular fa-file-lines"></i>
+                                            <%= c.entryCount %> entr<%= c.entryCount === 1 ? 'y' : 'ies' %>
+                                        </span>
+                                        <span class="meta-item">
+                                            <i class="fa-regular fa-user"></i>
+                                            <%= c.participantCount %> participant<%= c.participantCount === 1 ? '' : 's' %>
+                                        </span>
+                                        <span class="meta-item">
+                                            <i class="fa-regular fa-eye"></i> <%= c.view_count %> view<%= c.view_count === 1 ? '' : 's' %>
+                                        </span>
+                                    </div>
+
+                                    <% if (c.is_banned && c.ban_reason) { %>
+                                        <p class="profile-tip-excerpt"><strong>Locked:</strong> <%= c.ban_reason %></p>
+                                    <% } %>
+                                </div>
+
+                                <div class="profile-recipe-footer">
+                                    <span class="recipe-status status-<%= c.isDraft ? 'draft' : 'published' %>">
+                                        <%= c.isDraft ? 'draft' : 'published' %>
+                                    </span>
+                                    <span class="gap-buttons">
+                                        <a href="/contests/detail/<%= c.id %>" class="btn-view">View</a>
+                                        <a href="/contests/<%= c.id %>/edit" class="btn-view">Edit</a>
+                                        <a href="/profile/contests/<%= c.id %>/statistics" class="btn-view">Statistics</a>
+                                        <button type="button" class="btn-danger-outline btn-delete-contest"
+                                                data-contest-id="<%= c.id %>">Delete</button>
+                                    </span>
+                                </div>
+                            </article>
+                        <% }) %>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/profile.js"></script>

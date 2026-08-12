@@ -1,0 +1,204 @@
+<%- include('../partials/header') %>
+
+<%
+    // Dữ liệu con được đổ sẵn vào form khi ở chế độ Sửa.
+    // JSON.stringify để client JS dựng lại các dòng động mà không phải gọi thêm API.
+    const formRecipe = locals.recipe || null;
+    const initialIngredients = formRecipe && formRecipe.ingredients
+        ? formRecipe.ingredients.map(i => ({
+            name: i.name,
+            quantity: i.RecipeIngredient ? i.RecipeIngredient.quantity : '',
+            unit: i.RecipeIngredient ? i.RecipeIngredient.unit : '',
+            note: i.RecipeIngredient ? i.RecipeIngredient.note : ''
+        }))
+        : [];
+    const initialSteps = formRecipe && formRecipe.steps
+        ? formRecipe.steps.map(s => ({ title: s.title || '', instruction: s.instruction, image_url: s.image_url || '' }))
+        : [];
+    const initialImages = formRecipe && formRecipe.images
+        ? formRecipe.images.map(im => ({ image_url: im.image_url, alt_text: im.alt_text || '' }))
+        : [];
+    const initialTags = formRecipe && formRecipe.tags
+        ? formRecipe.tags.map(t => t.name).join(', ')
+        : '';
+%>
+
+<main class="container mt-section recipe-form-page"
+      data-mode="<%= mode %>"
+      data-recipe-id="<%= formRecipe ? formRecipe.id : '' %>"
+      data-ingredients='<%= JSON.stringify(initialIngredients) %>'
+      data-steps='<%= JSON.stringify(initialSteps) %>'
+      data-images='<%= JSON.stringify(initialImages) %>'>
+
+    <nav class="breadcrumb premium-breadcrumb">
+        <a href="/">Home</a> <span>/</span>
+        <a href="/recipes">Recipes</a> <span>/</span>
+        <a href="/profile/recipes">My Recipes</a> <span>/</span>
+        <span class="text-muted"><%= mode === 'edit' ? 'Edit' : 'Create' %></span>
+    </nav>
+
+    <section class="recipes-header text-center mt-30">
+        <h1 class="section-title"><%= mode === 'edit' ? 'Edit Recipe' : 'Create a New Recipe' %></h1>
+        <p class="text-muted" style="max-width: 600px; margin: 0 auto;">
+            Fill in the details below. Ingredients, steps and images are saved together with the recipe.
+        </p>
+    </section>
+
+    <div id="recipeFormAlert" class="card p-20 mt-30 text-center" hidden></div>
+
+    <form id="recipeForm" class="mt-30">
+
+        <!-- ===== 1. Thông tin cơ bản ===== -->
+        <section class="card p-20">
+            <h2 class="section-title">Basic Information</h2>
+
+            <div class="mt-15">
+                <label class="form-label" for="fieldTitle">Title *</label>
+                <input type="text" id="fieldTitle" name="title" class="form-input" maxlength="255" required
+                       value="<%= formRecipe ? formRecipe.title : '' %>">
+            </div>
+
+            <div class="mt-15">
+                <label class="form-label" for="fieldDescription">Description</label>
+                <textarea id="fieldDescription" name="description" class="form-input" rows="4"><%= formRecipe ? (formRecipe.description || '') : '' %></textarea>
+            </div>
+
+            <div class="mt-15">
+                <label class="form-label" for="fieldThumbnail">Thumbnail URL</label>
+                <input type="text" id="fieldThumbnail" name="thumbnail_url" class="form-input" maxlength="255"
+                       value="<%= formRecipe ? (formRecipe.thumbnail_url || '') : '' %>">
+            </div>
+
+            <div class="filter-controls-row mt-15 flex-between gap-buttons">
+                <div>
+                    <label class="form-label" for="fieldPrep">Prep time (minutes)</label>
+                    <input type="number" id="fieldPrep" name="prep_time_minutes" class="form-input" min="0"
+                           value="<%= formRecipe ? (formRecipe.prep_time_minutes || '') : '' %>">
+                </div>
+                <div>
+                    <label class="form-label" for="fieldCook">Cook time (minutes)</label>
+                    <input type="number" id="fieldCook" name="cook_time_minutes" class="form-input" min="0"
+                           value="<%= formRecipe ? (formRecipe.cook_time_minutes || '') : '' %>">
+                </div>
+                <div>
+                    <label class="form-label" for="fieldServings">Servings</label>
+                    <input type="number" id="fieldServings" name="servings" class="form-input" min="1"
+                           value="<%= formRecipe ? (formRecipe.servings || '') : '' %>">
+                </div>
+                <div>
+                    <label class="form-label" for="fieldDifficulty">Difficulty</label>
+                    <select id="fieldDifficulty" name="difficulty" class="form-input select-premium">
+                        <option value="">Not specified</option>
+                        <% difficultyOptions.forEach(level => { %>
+                            <option value="<%= level %>" <%= formRecipe && formRecipe.difficulty === level ? 'selected' : '' %>><%= level %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="fieldStatus">Status</label>
+                    <select id="fieldStatus" name="status" class="form-input select-premium">
+                        <% statusOptions.forEach(st => { %>
+                            <option value="<%= st %>" <%= formRecipe && formRecipe.status === st ? 'selected' : '' %>><%= st %></option>
+                        <% }) %>
+                    </select>
+                </div>
+            </div>
+
+            <% if (access && access.isAdmin) { %>
+                <!-- Chỉ admin mới đặt được cấp truy cập. Danh sách gói đọc từ
+                     membership_plans nên thêm gói mới là ô này tự có thêm lựa chọn. -->
+                <div class="mt-15">
+                    <label class="form-label" for="fieldRequiredPlan">Access level</label>
+                    <select id="fieldRequiredPlan" name="required_plan_id" class="form-input select-premium">
+                        <option value="">Free — anyone can view</option>
+                        <% (tierOptions || []).filter(t => t.price > 0).forEach(tier => { %>
+                            <option value="<%= tier.id %>"
+                                <%= formRecipe && String(formRecipe.required_plan_id) === String(tier.id) ? 'selected' : '' %>>
+                                <%= tier.name %> members and above
+                            </option>
+                        <% }) %>
+                    </select>
+                    <label class="form-checkbox-group mt-15" style="display: flex; align-items: center; gap: 10px;">
+                        <input type="checkbox" id="fieldIsFeatured" name="is_featured" style="width: 18px; height: 18px;"
+                               <%= formRecipe && formRecipe.is_featured ? 'checked' : '' %>>
+                        <span>Featured on the home page</span>
+                    </label>
+                </div>
+            <% } %>
+        </section>
+
+        <!-- ===== 2. Danh mục (đọc từ bảng categories) ===== -->
+        <section class="card p-20 mt-30">
+            <h2 class="section-title">Categories</h2>
+            <% if (!categories || categories.length === 0) { %>
+                <p class="text-muted mt-15">No categories are available yet.</p>
+            <% } else { %>
+                <div class="filter-categories gap-buttons mt-15" style="flex-wrap: wrap;">
+                    <% categories.forEach(cat => { %>
+                        <label class="form-checkbox-group" style="display: inline-flex; align-items: center; gap: 8px; margin-right: 16px;">
+                            <input type="checkbox" class="category-checkbox" value="<%= cat.id %>"
+                                   <%= selectedCategoryIds.includes(cat.id) ? 'checked' : '' %>>
+                            <span><%= cat.name %></span>
+                        </label>
+                    <% }) %>
+                </div>
+            <% } %>
+        </section>
+
+        <!-- ===== 3. Nguyên liệu ===== -->
+        <section class="card p-20 mt-30">
+            <div class="flex-between">
+                <h2 class="section-title">Ingredients</h2>
+                <button type="button" id="addIngredientBtn" class="btn btn-outline btn-sm">+ Add ingredient</button>
+            </div>
+            <div id="ingredientRows" class="mt-15"></div>
+        </section>
+
+        <!-- ===== 4. Các bước nấu ===== -->
+        <section class="card p-20 mt-30">
+            <div class="flex-between">
+                <h2 class="section-title">Cooking Steps</h2>
+                <button type="button" id="addStepBtn" class="btn btn-outline btn-sm">+ Add step</button>
+            </div>
+            <div id="stepRows" class="mt-15"></div>
+        </section>
+
+        <!-- ===== 5. Ảnh ===== -->
+        <section class="card p-20 mt-30">
+            <div class="flex-between">
+                <h2 class="section-title">Images</h2>
+                <button type="button" id="addImageBtn" class="btn btn-outline btn-sm">+ Add image</button>
+            </div>
+            <div id="imageRows" class="mt-15"></div>
+        </section>
+
+        <!-- ===== 6. Tag ===== -->
+        <section class="card p-20 mt-30">
+            <h2 class="section-title">Tags</h2>
+            <p class="text-muted text-sm mt-10">Separate tags with commas, e.g. <em>grilled, summer, quick</em>.</p>
+            <input type="text" id="fieldTags" name="tags" class="form-input mt-10" value="<%= initialTags %>">
+        </section>
+
+        <!-- ===== Hành động =====
+             Sprint G Phần 1: đổi .flex-between.gap-buttons thành .form-actions-row.
+             Hai class cũ cùng đặt display:flex nhưng .gap-buttons (khai báo ở
+             components.css) còn đặt flex-wrap, nên chồng lên nhau khó đoán;
+             .form-actions-row gom hết vào một chỗ và có quy tắc riêng cho
+             điện thoại (nút xếp dọc, rộng bằng nhau). -->
+        <section class="mt-30 form-actions-row">
+            <a href="/profile/recipes" class="btn btn-outline">Cancel</a>
+            <div class="gap-buttons">
+                <% if (mode === 'edit') { %>
+                    <button type="button" id="deleteRecipeBtn" class="btn btn-danger" data-recipe-id="<%= formRecipe.id %>">Delete Recipe</button>
+                <% } %>
+                <button type="submit" id="submitRecipeBtn" class="btn btn-primary">
+                    <%= mode === 'edit' ? 'Save Changes' : 'Create Recipe' %>
+                </button>
+            </div>
+        </section>
+    </form>
+</main>
+
+<script src="/js/recipe-form.js"></script>
+
+<%- include('../partials/footer') %>

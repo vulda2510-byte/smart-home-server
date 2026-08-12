@@ -1,0 +1,97 @@
+<!-- Admin > Moderation Item Detail (Epic 1, Sprint C Phần 4).
+
+     MỘT trang chi tiết cho MỌI module. Không có RecipeTimeline, ContestTimeline
+     hay TipTimeline: Timeline DTO đã là một khuôn duy nhất cho cả 11 module, nên
+     một bộ vẽ là đủ và cũng là điều kiện để module thứ 12 không phải thêm gì.
+
+     Trang này CHỈ đọc hợp đồng đã đóng băng - nó không biết module nào có bảng
+     gì, và không tự diễn giải lại một sự kiện vòng đời nào. -->
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport mod-viewport"
+          data-entity-type="<%= entityType %>" data-entity-id="<%= entityId %>">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <p class="mod-breadcrumb">
+                    <a href="/admin/moderation">Moderation</a>
+                    <span aria-hidden="true">›</span>
+                    <a href="/admin/moderation/trash">Trash Center</a>
+                    <span aria-hidden="true">›</span>
+                    <span id="miCrumb">Item</span>
+                </p>
+                <h1 class="page-title" id="miTitle">Loading…</h1>
+                <p class="page-subtitle" id="miSubtitle"></p>
+            </div>
+            <div class="viewport-actions">
+                <button type="button" id="miRefresh" class="btn-gold-outline">
+                    <i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh
+                </button>
+            </div>
+        </div>
+
+        <div id="miNotice" class="mod-notice" role="status" aria-live="polite"></div>
+        <div id="miStatus" class="mod-status" role="status" aria-live="polite"></div>
+
+        <div id="miContent" aria-busy="true">
+            <!-- ======================================================
+                 DANH TÍNH
+                 ====================================================== -->
+            <section class="content-card mb-24" aria-labelledby="miIdentityHeading">
+                <h2 class="card-title" id="miIdentityHeading">
+                    <i class="fa-solid fa-id-card" aria-hidden="true"></i> Identity
+                </h2>
+                <div class="detail-grid" id="miIdentity">
+                    <div class="mod-skeleton-field"></div>
+                    <div class="mod-skeleton-field"></div>
+                    <div class="mod-skeleton-field"></div>
+                    <div class="mod-skeleton-field"></div>
+                    <div class="mod-skeleton-field"></div>
+                    <div class="mod-skeleton-field"></div>
+                </div>
+            </section>
+
+            <!-- ======================================================
+                 HÀNH ĐỘNG - dựng TỪ item.permissions, không từ vai trò
+                 hay tên module
+                 ====================================================== -->
+            <section class="content-card mb-24" aria-labelledby="miActionsHeading">
+                <h2 class="card-title" id="miActionsHeading">
+                    <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Actions
+                </h2>
+                <p class="field-hint mb-24" id="miActionsHint">
+                    Available actions are decided by the server for this item.
+                </p>
+                <div class="mod-action-row" id="miActions">
+                    <div class="mod-skeleton-field"></div>
+                </div>
+            </section>
+
+            <!-- ======================================================
+                 TIMELINE - một bộ vẽ cho mọi module
+                 ====================================================== -->
+            <section class="content-card" aria-labelledby="miTimelineHeading">
+                <h2 class="card-title" id="miTimelineHeading">
+                    <i class="fa-solid fa-list-timeline" aria-hidden="true"></i> Lifecycle Timeline
+                </h2>
+                <p class="field-hint mb-24">
+                    Every recorded event for this item, oldest first, in the order the
+                    server wrote them.
+                </p>
+                <ol class="mod-timeline" id="miTimeline">
+                    <li class="mod-skeleton-timeline"></li>
+                    <li class="mod-skeleton-timeline"></li>
+                    <li class="mod-skeleton-timeline"></li>
+                </ol>
+            </section>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/moderation-ui.js"></script>
+<script src="/js/admin-moderation-item.js"></script>

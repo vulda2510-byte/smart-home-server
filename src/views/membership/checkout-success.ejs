@@ -1,0 +1,48 @@
+<%- include('../partials/header') %>
+
+    <main class="success-container">
+        <div class="success-card">
+            <!-- Hiệu ứng Checkmark -->
+            <div class="icon-wrapper">
+                <svg class="checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
+                    <circle class="checkmark-circle" cx="26" cy="26" r="25" fill="none"/>
+                    <path class="checkmark-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+                </svg>
+            </div>
+            
+            <h1>Payment Successful!</h1>
+            <p>Welcome to the <strong style="text-transform: uppercase;"><%= plan.name %></strong> membership.</p>
+            <p>Your culinary journey just got a whole lot better. You now have access to exclusive masterclasses and premium recipes.</p>
+
+            <!-- Chi tiết thanh toán - toàn bộ lấy từ user_subscriptions vừa tạo, xác minh qua Stripe -->
+            <div class="order-summary" style="text-align:left; margin: 16px auto; max-width: 380px;">
+                <div class="summary-row">
+                    <span class="summary-label">Amount Charged</span>
+                    <span>
+                        <%= subscription.amountPaid !== null ? `$${subscription.amountPaid.toFixed(2)} ${subscription.currency}` : '—' %>
+                    </span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">Access Until</span>
+                    <span><%= subscription.endDate ? new Date(subscription.endDate).toLocaleDateString() : 'No expiration' %></span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">Payment Reference</span>
+                    <span><%= subscription.paymentReference %></span>
+                </div>
+            </div>
+
+            <div class="redirect-info">
+                Redirecting to homepage in <span id="countdown">5</span> seconds...
+            </div>
+
+            <div class="action-buttons">
+                <a href="/" class="btn btn-primary">Go to Home Now</a>
+                <a href="/recipes" class="btn btn-outline">Explore Recipes</a>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/checkout-success.js"></script>
+
+    <%- include('../partials/footer') %>

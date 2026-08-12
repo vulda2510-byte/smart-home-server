@@ -1,0 +1,402 @@
+<!-- Admin > FAQ Management (Sprint 8, Phần 2).
+     MỘT trang cho cả module: Published FAQ, Question Queue, Top Asked và thống
+     kê. Hai bảng nằm sau hai thẻ chuyển - chúng là hai giai đoạn của cùng một
+     luồng, nên tách thành hai trang sẽ khiến admin phải nhớ mình đang ở đâu.
+
+     Dùng lại nguyên vẹn vỏ khu quản trị: dashboard-wrapper, member-sidebar,
+     stats-row/stat-card, admin-filter-grid, admin-table, admin-pagination. -->
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">FAQ Management</h1>
+                <p class="page-subtitle">
+                    Published answers and the incoming question queue. Questions are grouped
+                    automatically; once a topic reaches the threshold a draft FAQ is created
+                    for you to review. Nothing is ever published automatically.
+                    See the public page at <a href="/faq">/faq</a>.
+                </p>
+            </div>
+            <div class="viewport-actions">
+                <button type="button" class="btn-gold-solid" id="faqNewBtn">New FAQ</button>
+            </div>
+        </div>
+
+        <!-- Thẻ thống kê. Chỉ con số - dùng lại đúng .stats-row/.stat-card sẵn có. -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <span class="stat-card-value" id="faqStatPublished">—</span>
+                <span class="stat-card-label">Published FAQ</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="faqStatDraft">—</span>
+                <span class="stat-card-label">Draft FAQ</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="faqStatPending">—</span>
+                <span class="stat-card-label">Pending Questions</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="faqStatNeedReview">—</span>
+                <span class="stat-card-label">Need Review</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="faqStatHidden">—</span>
+                <span class="stat-card-label">Hidden</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="faqStatArchived">—</span>
+                <span class="stat-card-label">Archived</span>
+            </div>
+        </div>
+
+        <!-- Bốn danh sách con số, không biểu đồ - đúng như các trang quản trị khác. -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-chart-simple"></i> Insights</h3>
+            <div class="form-row-2">
+                <div>
+                    <p class="admin-field-label">Top asked questions</p>
+                    <ul class="fb-distribution" id="faqTopAsked"><li>—</li></ul>
+                    <p class="admin-field-label mt-24">Most viewed FAQ</p>
+                    <ul class="fb-distribution" id="faqMostViewed"><li>—</li></ul>
+                </div>
+                <div>
+                    <p class="admin-field-label">Most helpful FAQ</p>
+                    <ul class="fb-distribution" id="faqMostHelpful"><li>—</li></ul>
+                    <p class="admin-field-label mt-24">Least helpful FAQ</p>
+                    <ul class="fb-distribution" id="faqLeastHelpful"><li>—</li></ul>
+                </div>
+            </div>
+            <p class="field-hint mt-24">
+                Helpful rankings only include answers that have at least one vote, so a
+                single vote cannot outrank a well-established answer.
+            </p>
+        </div>
+
+        <!-- Cấu hình tự động: ngưỡng gộp trùng + FAQ nháp. -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-sliders"></i> Automation</h3>
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Duplicate threshold</span>
+                    <input type="number" id="faqThreshold" min="2" max="1000" step="1">
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Automatic draft</span>
+                    <select id="faqAutoDraft">
+                        <option value="true">Enabled</option>
+                        <option value="false">Disabled</option>
+                    </select>
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="faqSettingsSave" class="btn-gold-outline">Save automation</button>
+                    <span class="field-hint" id="faqSettingsHint"></span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="admin-field-label" for="faqAutoAnswer">Automatic draft answer</label>
+                <textarea id="faqAutoAnswer" rows="2" maxlength="5000"></textarea>
+                <p class="field-hint">
+                    Used as the placeholder answer when a draft is created automatically.
+                    Drafts are never published without your review.
+                </p>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             Hai bảng của cùng một luồng
+             ============================================================ -->
+        <div class="faq-tabs" role="tablist">
+            <button type="button" class="faq-tab is-active" data-tab="faqs" role="tab">Published FAQ</button>
+            <button type="button" class="faq-tab" data-tab="questions" role="tab">Question Queue</button>
+        </div>
+
+        <!-- ---------- BẢNG 1: FAQ ---------- -->
+        <section id="faqPanelFaqs">
+            <div class="content-card mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-filter"></i> Search &amp; Filter</h3>
+
+                <div class="search-input-group admin-search">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="faqSearch" placeholder="Search title, question or answer…">
+                </div>
+
+                <div class="admin-filter-grid">
+                    <label class="admin-field">
+                        <span class="admin-field-label">Status</span>
+                        <select id="faqFilterStatus">
+                            <option value="">Any</option>
+                            <% faqStatusOptions.forEach(s => { %>
+                                <option value="<%= s %>"><%= faqStatusLabels[s] %></option>
+                            <% }) %>
+                        </select>
+                    </label>
+                    <label class="admin-field">
+                        <span class="admin-field-label">Category</span>
+                        <select id="faqFilterCategory">
+                            <option value="">Any</option>
+                            <% categories.forEach(c => { %>
+                                <option value="<%= c.value %>"><%= c.label %></option>
+                            <% }) %>
+                        </select>
+                    </label>
+                    <label class="admin-field">
+                        <span class="admin-field-label">Related rules</span>
+                        <select id="faqFilterRuleType">
+                            <option value="">Any</option>
+                            <% ruleTypes.forEach(t => { %>
+                                <option value="<%= t.value %>"><%= t.label %></option>
+                            <% }) %>
+                        </select>
+                    </label>
+                    <label class="admin-field">
+                        <span class="admin-field-label">Sort</span>
+                        <select id="faqFilterSort">
+                            <% faqSortOptions.forEach(s => { %>
+                                <option value="<%= s %>"><%= s %></option>
+                            <% }) %>
+                        </select>
+                    </label>
+                    <div class="admin-field admin-field-actions">
+                        <button type="button" id="faqReset" class="btn-gold-outline">Reset</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-card mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-layer-group"></i> Bulk Actions</h3>
+                <div class="admin-filter-grid">
+                    <label class="admin-field">
+                        <span class="admin-field-label">Action</span>
+                        <select id="faqBulkAction">
+                            <option value="publish">Publish</option>
+                            <option value="archive">Archive</option>
+                            <option value="delete">Delete</option>
+                        </select>
+                    </label>
+                    <div class="admin-field admin-field-actions">
+                        <button type="button" id="faqBulkApply" class="btn-danger-outline" disabled>
+                            Apply to selected
+                        </button>
+                        <span class="field-hint" id="faqSelectedCount">No rows selected</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <div class="flex-between mb-24">
+                    <h3 class="card-title"><i class="fa-regular fa-circle-question"></i> Published FAQ</h3>
+                    <span class="text-muted text-sm" id="faqShown">—</span>
+                </div>
+
+                <div class="table-responsive-custom">
+                    <table class="admin-table" id="faqTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 36px;">
+                                    <input type="checkbox" id="faqSelectAll" aria-label="Select all rows">
+                                </th>
+                                <th>Title</th>
+                                <th>Category</th>
+                                <th>Status</th>
+                                <th>Helpful</th>
+                                <th>Views</th>
+                                <th>Updated</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="faqBody">
+                            <tr><td colspan="8" class="text-center text-muted">Loading FAQ…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="admin-pagination" id="faqPagination"></div>
+            </div>
+        </section>
+
+        <!-- ---------- BẢNG 2: QUESTION QUEUE ---------- -->
+        <section id="faqPanelQuestions" hidden>
+            <div class="content-card mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-filter"></i> Search &amp; Filter</h3>
+
+                <div class="search-input-group admin-search">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="qSearch" placeholder="Search ticket, title, question, name or email…">
+                </div>
+
+                <div class="admin-filter-grid">
+                    <label class="admin-field">
+                        <span class="admin-field-label">Status</span>
+                        <select id="qFilterStatus">
+                            <option value="">Any</option>
+                            <% questionStatusOptions.forEach(s => { %>
+                                <option value="<%= s %>"><%= questionStatusLabels[s] %></option>
+                            <% }) %>
+                        </select>
+                    </label>
+                    <label class="admin-field">
+                        <span class="admin-field-label">Category</span>
+                        <select id="qFilterCategory">
+                            <option value="">Any</option>
+                            <% categories.forEach(c => { %>
+                                <option value="<%= c.value %>"><%= c.label %></option>
+                            <% }) %>
+                        </select>
+                    </label>
+                    <label class="admin-field">
+                        <span class="admin-field-label">Sender</span>
+                        <select id="qFilterSender">
+                            <option value="">Any</option>
+                            <option value="guest">Guest</option>
+                            <option value="member">Member</option>
+                        </select>
+                    </label>
+                    <label class="admin-field">
+                        <span class="admin-field-label">Sort</span>
+                        <select id="qFilterSort">
+                            <% questionSortOptions.forEach(s => { %>
+                                <option value="<%= s %>"><%= s.replace('_', ' ') %></option>
+                            <% }) %>
+                        </select>
+                    </label>
+                    <div class="admin-field admin-field-actions">
+                        <button type="button" id="qReset" class="btn-gold-outline">Reset</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-card mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-layer-group"></i> Bulk Actions</h3>
+                <div class="admin-filter-grid">
+                    <label class="admin-field">
+                        <span class="admin-field-label">Action</span>
+                        <select id="qBulkAction">
+                            <option value="resolve">Mark Resolved</option>
+                            <option value="archive">Archive</option>
+                            <option value="delete">Delete</option>
+                        </select>
+                    </label>
+                    <div class="admin-field admin-field-actions">
+                        <button type="button" id="qBulkApply" class="btn-danger-outline" disabled>
+                            Apply to selected
+                        </button>
+                        <span class="field-hint" id="qSelectedCount">No rows selected</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <div class="flex-between mb-24">
+                    <h3 class="card-title"><i class="fa-solid fa-inbox"></i> Question Queue</h3>
+                    <span class="text-muted text-sm" id="qShown">—</span>
+                </div>
+
+                <div class="table-responsive-custom">
+                    <table class="admin-table" id="qTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 36px;">
+                                    <input type="checkbox" id="qSelectAll" aria-label="Select all rows">
+                                </th>
+                                <th>Ticket</th>
+                                <th>Title</th>
+                                <th>Category</th>
+                                <th>Asked</th>
+                                <th>Status</th>
+                                <th>Sender</th>
+                                <th>Date</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="qBody">
+                            <tr><td colspan="9" class="text-center text-muted">Loading questions…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="admin-pagination" id="qPagination"></div>
+            </div>
+
+            <!-- Chi tiết một câu hỏi: bản trùng, ghi chú, chuyển đổi, gộp. -->
+            <div class="content-card mt-24" id="qDetail" hidden>
+                <div class="flex-between mb-24">
+                    <h3 class="card-title"><i class="fa-solid fa-file-lines"></i> Question Detail</h3>
+                    <button type="button" class="btn-gold-outline" id="qDetailClose">Close</button>
+                </div>
+                <div id="qDetailBody"></div>
+            </div>
+        </section>
+
+        <!-- Soạn thảo FAQ: tạo mới và sửa dùng CHUNG một biểu mẫu. -->
+        <div class="content-card mt-24" id="faqEditor" hidden>
+            <div class="flex-between mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-pen-to-square"></i> <span id="faqEditorTitle">New FAQ</span></h3>
+                <button type="button" class="btn-gold-outline" id="faqEditorClose">Close</button>
+            </div>
+
+            <input type="hidden" id="faqEditorId">
+
+            <div class="form-group">
+                <label class="admin-field-label" for="faqEditorTitleInput">Title <span class="req">*</span></label>
+                <input type="text" id="faqEditorTitleInput" maxlength="255"
+                       placeholder="Short heading shown in the accordion and search results">
+            </div>
+
+            <div class="form-group">
+                <label class="admin-field-label" for="faqEditorQuestion">Question <span class="req">*</span></label>
+                <textarea id="faqEditorQuestion" rows="3" maxlength="5000"
+                          placeholder="The question as a member would actually ask it"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="admin-field-label" for="faqEditorAnswer">Answer</label>
+                <textarea id="faqEditorAnswer" rows="8" maxlength="50000"
+                          placeholder="Plain text. Blank lines become paragraph breaks on the public page."></textarea>
+                <p class="field-hint">
+                    Plain text only. An answer is required before this FAQ can be published.
+                </p>
+            </div>
+
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Category</span>
+                    <select id="faqEditorCategory">
+                        <% categories.forEach(c => { %>
+                            <option value="<%= c.value %>"><%= c.label %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Related rules</span>
+                    <select id="faqEditorRuleType">
+                        <option value="">None</option>
+                        <% ruleTypes.forEach(t => { %>
+                            <option value="<%= t.value %>"><%= t.label %></option>
+                        <% }) %>
+                    </select>
+                </label>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn-gold-solid" id="faqEditorSave">Save FAQ</button>
+                <button type="button" class="btn-gold-outline" id="faqEditorPublish" hidden>Publish</button>
+                <button type="button" class="btn-gold-outline" id="faqEditorUnpublish" hidden>Unpublish</button>
+                <button type="button" class="btn-gold-outline" id="faqEditorHide" hidden>Hide</button>
+                <button type="button" class="btn-gold-outline" id="faqEditorArchive" hidden>Archive</button>
+                <button type="button" class="btn-danger-outline" id="faqEditorDelete" hidden>Delete</button>
+            </div>
+
+            <p class="form-feedback" id="faqEditorResult" role="status" aria-live="polite"></p>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/admin-faq.js"></script>

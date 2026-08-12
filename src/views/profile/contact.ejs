@@ -1,0 +1,87 @@
+<!-- Profile > Contact Requests (Sprint 7, Phần 3).
+     Cùng layout, cùng sidebar, cùng class với Recipes / Tips / Announcement /
+     Feedback. Không có bộ lọc Rating: Contact không chấm điểm. -->
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">My Contact Requests</h1>
+                <p class="page-subtitle">
+                    Every request you have sent through the Support Center, and where each one
+                    stands. Requests cannot be edited once submitted, and can only be withdrawn
+                    within <%= withdrawWindowHours %> hours.
+                </p>
+            </div>
+            <div class="viewport-actions">
+                <a href="/support/contact" class="btn-gold-solid">New request</a>
+            </div>
+        </div>
+
+        <!-- Bộ lọc. Trạng thái và chủ đề sinh từ service, không ghi cứng. -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-filter"></i> Search &amp; Filter</h3>
+
+            <div class="search-input-group admin-search">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="myCtSearch" placeholder="Search by ticket number, subject or message…">
+            </div>
+
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Status</span>
+                    <select id="myCtStatus">
+                        <option value="">Any</option>
+                        <% statusOptions.forEach(s => { %>
+                            <!-- Yêu cầu bị đánh dấu spam không bao giờ hiển thị ở
+                                 đây (service ép), nên nó cũng không có mặt trong
+                                 bộ lọc. -->
+                            <% if (s !== 'spam') { %>
+                                <option value="<%= s %>"><%= statusLabels[s] %></option>
+                            <% } %>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Topic</span>
+                    <select id="myCtCategory">
+                        <option value="">Any</option>
+                        <% categories.forEach(c => { %>
+                            <option value="<%= c.value %>"><%= c.label %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="myCtReset" class="btn-gold-outline">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="flex-between mb-24">
+                <h3 class="card-title"><i class="fa-solid fa-envelope-open-text"></i> Submitted Requests</h3>
+                <span class="text-muted text-sm" id="myCtShown">—</span>
+            </div>
+
+            <div id="myCtList" class="feedback-list">
+                <div class="empty-state">
+                    <i class="fa-regular fa-hourglass empty-state-icon"></i>
+                    <p class="empty-state-title">Loading your contact requests…</p>
+                </div>
+            </div>
+
+            <div class="admin-pagination" id="myCtPagination"></div>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<!-- Bộ vẽ lịch sử dùng chung (timeline / reply history / notification history).
+     Phải nạp TRƯỚC script của trang vì trang đọc window.renderSupportTimeline. -->
+<script src="/js/support-timeline.js"></script>
+<script src="/js/profile-contact.js"></script>

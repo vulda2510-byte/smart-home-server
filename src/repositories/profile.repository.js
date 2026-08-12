@@ -7,8 +7,6 @@ const {
     Recipe,
     SavedRecipe,
     UserFollow,
-    UserSubscription,
-    MembershipPlan,
     Like
 } = require('../models');
 
@@ -35,8 +33,20 @@ class ProfileRepository extends BaseRepository {
         return UserFollow.count({ where: { following_id: userId } });
     }
 
+    /**
+     * Số công thức đã lưu mà THỰC SỰ còn hiển thị được.
+     *
+     * Trước đây hàm này đếm thẳng số dòng saved_recipes, trong khi danh sách
+     * lại loại bỏ công thức đã bị xoá mềm -> thẻ "Saved" trên Dashboard báo một
+     * con số mà tab Saved Recipes không bao giờ đạt tới. INNER JOIN sang recipes
+     * (Recipe là bảng paranoid nên bản ghi đã xoá tự động rơi ra) khiến bộ đếm
+     * và danh sách dùng chung một định nghĩa.
+     */
     async countSaved(userId) {
-        return SavedRecipe.count({ where: { user_id: userId } });
+        return SavedRecipe.count({
+            where: { user_id: userId },
+            include: [{ model: Recipe, as: 'recipe', required: true, attributes: [] }]
+        });
     }
 
     async countLikesOnUserRecipes(userId) {
@@ -46,18 +56,13 @@ class ProfileRepository extends BaseRepository {
         return Like.count({ where: { target_id: recipeIds, target_type: 'recipe' } });
     }
 
-    async findMyRecipes(userId) {
-        return Recipe.findAll({ where: { user_id: userId }, order: [['created_at', 'DESC']] });
-    }
-
-    async findSavedRecipes(userId) {
-        const savedRecords = await SavedRecipe.findAll({
-            where: { user_id: userId },
-            include: [{ model: Recipe, as: 'recipe' }],
-            order: [['created_at', 'DESC']]
-        });
-        return savedRecords.map(sr => sr.recipe).filter(Boolean);
-    }
+    // findMyRecipes / findSavedRecipes đã GỠ khỏi đây.
+    //
+    // Chúng là đường đọc thứ hai vào bảng recipes, song song với
+    // recipe.repository, nên thẻ công thức ở Profile thiếu hẳn các cờ
+    // (tierName / locked / canManage) mà thẻ ở trang công khai và trang quản
+    // trị đều có. Nay Profile gọi recipeService.findMineForProfile /
+    // findSavedForProfile - đúng cách My Tips và My Contests đang làm.
 
     async findFollowedChefs(userId) {
         const followedRecords = await UserFollow.findAll({
@@ -71,31 +76,9 @@ class ProfileRepository extends BaseRepository {
         return followedRecords.map(fr => fr.following).filter(Boolean);
     }
 
-    async findActiveSubscription(userId) {
-        // Chỉ lấy subscription còn hiệu lực: status='active' VÀ chưa hết hạn
-        // (end_date NULL nghĩa là không giới hạn thời gian).
-        return UserSubscription.findOne({
-            where: {
-                user_id: userId,
-                status: 'active',
-                [Op.or]: [
-                    { end_date: null },
-                    { end_date: { [Op.gte]: new Date() } }
-                ]
-            },
-            include: [{ model: MembershipPlan, as: 'plan', required: false }],
-            order: [['created_at', 'DESC']]
-        });
-    }
-
-    // Tra cứu gói theo tên (dùng để khớp users.role -> membership_plans.name khi
-    // user chưa có bản ghi user_subscriptions, ví dụ nâng cấp qua /membership/success).
-    async findPlanByName(name) {
-        if (!name) return null;
-        return MembershipPlan.findOne({
-            where: { name: { [Op.like]: name } }
-        });
-    }
+    // Truy vấn subscription / membership_plans đã chuyển sang
+    // repositories/membership.repository.js để chỉ có một nơi định nghĩa
+    // thế nào là "subscription còn hiệu lực".
 
     async searchUsers(query, excludeUserId, limit = 10) {
         const term = `%${query}%`;

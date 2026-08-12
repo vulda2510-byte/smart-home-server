@@ -1,0 +1,148 @@
+
+<%
+    // Quyền nộp bài lấy thẳng từ access mà attachContestAccess đã tính - view
+    // KHÔNG tự suy luận lại cấp thành viên.
+    const canSubmit = !!(locals.access && access.canAuthor);
+    const myEntries = locals.entries || [];
+    const approvedCount = myEntries.filter(e => e.status === 'approved').length;
+    const pendingCount = myEntries.filter(e => e.status === 'pending').length;
+
+    const shortDate = value => value
+        ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+        : null;
+%>
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Contest Entries</h1>
+                <p class="page-subtitle">Dishes you've submitted to our culinary contests.</p>
+            </div>
+            <% if (canSubmit) { %>
+                <a href="/contests/list" class="btn-gold-outline">Browse Contests</a>
+            <% } else { %>
+                <a href="/membership" class="btn-gold-outline">Upgrade to enter contests</a>
+            <% } %>
+        </div>
+
+        <% if (!canSubmit) { %>
+            <div class="content-card recipes-upgrade-banner" style="padding: 16px 20px;">
+                <p class="text-muted" style="margin: 0;">
+                    🔒 Your <strong><%= locals.membership && membership.planName ? membership.planName : 'Free' %></strong>
+                    plan lets you read every contest and every entry. Submitting your own entry is
+                    available on paid plans.
+                    <a href="/membership" class="text-link">See plans</a>.
+                </p>
+            </div>
+        <% } %>
+
+        <div class="content-card">
+            <div class="sub-tab-buttons">
+                <button class="sub-tab-btn active" data-sub="my-entries">
+                    My Entries <span class="sub-tab-count"><%= myEntries.length %></span>
+                </button>
+                <% if (myEntries.length > 0) { %>
+                    <span class="text-muted text-sm" style="margin-left:auto; align-self:center;">
+                        <%= approvedCount %> approved · <%= pendingCount %> awaiting review
+                    </span>
+                <% } %>
+            </div>
+
+            <div class="sub-panel active" id="sub-my-entries">
+                <% if (myEntries.length === 0) { %>
+                    <div class="empty-state">
+                        <i class="fa-regular fa-star empty-state-icon"></i>
+                        <p class="empty-state-title">No entries yet</p>
+                        <p class="empty-state-text">
+                            <% if (canSubmit) { %>
+                                Find a contest that's still open and submit your dish.
+                            <% } else { %>
+                                Contest entries you submit will appear here.
+                            <% } %>
+                        </p>
+                        <a href="/contests/list" class="btn-gold-outline">Browse Contests</a>
+                    </div>
+                <% } else { %>
+                    <div class="profile-recipes-grid">
+                        <% myEntries.forEach(e => { %>
+                            <article class="profile-recipe-card">
+                                <a href="/contests/entries/detail/<%= e.id %>" class="profile-recipe-thumb">
+                                    <% if (e.image_url) { %>
+                                        <img src="<%= e.image_url %>" alt="<%= e.title %>" loading="lazy"
+                                             data-fallback-icon="🍽️" data-fallback-class="media-fallback">
+                                    <% } else { %>
+                                        <span class="media-fallback" aria-label="No photo">🍽️</span>
+                                    <% } %>
+                                </a>
+                                <div class="profile-recipe-body">
+                                    <h4 class="profile-recipe-title">
+                                        <a href="/contests/entries/detail/<%= e.id %>"><%= e.title %></a>
+                                    </h4>
+                                    <% if (e.contest) { %>
+                                        <p class="profile-tip-excerpt">
+                                            for <a href="/contests/detail/<%= e.contest.id %>" class="text-link"><%= e.contest.title %></a>
+                                        </p>
+                                    <% } %>
+
+                                    <!-- Hai trạng thái KHÁC NHAU và người dự thi cần thấy cả hai:
+                                         trạng thái CUỘC THI (còn nhận bài không) và trạng thái BÀI
+                                         (đã duyệt chưa). Trước đây chỉ có trạng thái bài. -->
+                                    <div class="profile-recipe-meta">
+                                        <% if (e.contest && e.contest.status) { %>
+                                            <span class="contest-badge contest-badge-<%= e.contest.status %>">
+                                                Contest: <%= e.contest.status %>
+                                            </span>
+                                        <% } %>
+                                        <% if (!e.contestOpen) { %>
+                                            <span class="contest-badge contest-badge-closed">Locked for editing</span>
+                                        <% } %>
+                                    </div>
+
+                                    <div class="profile-recipe-meta">
+                                        <% if (e.created_at) { %>
+                                            <span class="meta-item">
+                                                <i class="fa-regular fa-clock"></i>
+                                                Submitted <%= shortDate(e.created_at) %>
+                                            </span>
+                                        <% } %>
+                                        <% if (e.contest && e.contest.end_date) { %>
+                                            <span class="meta-item">
+                                                <i class="fa-regular fa-hourglass"></i>
+                                                Closes <%= shortDate(e.contest.end_date) %>
+                                            </span>
+                                        <% } %>
+                                    </div>
+                                </div>
+                                <div class="profile-recipe-footer">
+                                    <span class="contest-badge contest-badge-<%= e.status %>"><%= e.status %></span>
+                                    <span class="gap-buttons">
+                                        <a href="/contests/entries/detail/<%= e.id %>" class="btn-view">View</a>
+                                        <!-- canEdit do service tính bằng CHÍNH bộ điều kiện của
+                                             assertContestAcceptsEntries: hết hạn / đã đóng thì
+                                             không hiện nút, thay vì để người dùng bấm rồi nhận lỗi. -->
+                                        <% if (e.canEdit) { %>
+                                            <a href="/contests/entries/<%= e.id %>/edit" class="btn-view">Edit</a>
+                                        <% } %>
+                                        <% if (e.contest) { %>
+                                            <a href="/contests/detail/<%= e.contest.id %>" class="btn-view">Contest</a>
+                                        <% } %>
+                                        <button type="button" class="btn-danger-outline btn-delete-entry" data-entry-id="<%= e.id %>">Withdraw</button>
+                                    </span>
+                                </div>
+                            </article>
+                        <% }) %>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/profile.js"></script>

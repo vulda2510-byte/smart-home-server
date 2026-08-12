@@ -1,0 +1,115 @@
+<%- include('../partials/header') %>
+
+<main class="contests-page">
+    <!-- Section 1: Hero -->
+    <section class="contests-hero text-center mt-section">
+        <div class="container">
+            <h1>Upcoming Cooking Contests</h1>
+            <p class="text-muted">Test your skills, compete with the best, and win amazing prizes.</p>
+            <div class="mt-15">
+                <a href="#upcoming" class="btn btn-primary">Browse Competitions</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 2: Featured Contest -->
+    <section class="container mt-section">
+        <h2 class="section-title">Featured Contest</h2>
+        <div id="featuredContestWrapper">
+            <div class="notice-box text-center py-4">
+                <p class="text-muted">Loading featured contest...</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 3: Contest Categories -->
+    <section class="container mt-section">
+        <h2 class="section-title text-center">Contest Categories</h2>
+        <div class="categories-grid mt-section">
+            <div class="card text-center p-20"><div class="card-body"><h3>Live Competition</h3></div></div>
+            <div class="card text-center p-20"><div class="card-body"><h3>Online Challenge</h3></div></div>
+            <div class="card text-center p-20"><div class="card-body"><h3>Community Event</h3></div></div>
+            <div class="card text-center p-20"><div class="card-body"><h3>Premium Contest</h3></div></div>
+        </div>
+    </section>
+
+    <!-- Section 4: Upcoming Contests Grid -->
+    <section id="upcoming" class="container mt-section">
+        <h2 class="section-title text-center">Upcoming Contests</h2>
+        <div class="contests-grid mt-section" id="upcomingContestsGrid">
+            <% if (typeof upcomingContests !== 'undefined' && upcomingContests && upcomingContests.length > 0) { %>
+                <% upcomingContests.forEach(contest => { %>
+                    <div class="card contest-card">
+                        <div class="image-placeholder card-img">
+                            <% 
+                                // ĐÃ BỔ SUNG contest.banner_image Ở ĐÂY
+                                let rawImg = contest.banner_image || contest.image_url || contest.imageUrl || contest.banner_url || contest.thumbnail_url || contest.image;
+                                if (rawImg && !rawImg.startsWith('http') && !rawImg.startsWith('/')) {
+                                    rawImg = '/' + rawImg;
+                                }
+                            %>
+                            <% if (rawImg) { %>
+                                <img src="<%= rawImg %>" alt="<%= contest.title %>" style="width:100%; height:100%; object-fit:cover;" onerror="this.onerror=null; this.parentElement.innerHTML='<span>🍲 <%= contest.title %></span>';">
+                            <% } else { %>
+                                <span>🍲 <%= contest.title %></span>
+                            <% } %>
+                        </div>
+                        <div class="card-body">
+                            <h3><%= contest.title %></h3>
+                            <p class="text-muted"><%= contest.description ? (contest.description.length > 80 ? contest.description.substring(0, 80) + '...' : contest.description) : 'No description provided.' %></p>
+                            <div class="recipe-meta flex-row mt-15">
+                                <span class="badge"><%= contest.difficulty || 'Medium' %></span>
+                                <span class="meta-text font-bold">Prize: <%= contest.prize_details || contest.prize || 'TBA' %></span>
+                            </div>
+                            <p class="text-sm mt-15">
+                                <strong>Deadline:</strong> 
+                                <%= contest.end_date ? new Date(contest.end_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'TBA' %>
+                            </p>
+                        </div>
+                        <div class="card-footer flex-between">
+                            <a href="/contests/detail/<%= contest.id %>" class="btn btn-primary btn-sm">Join</a>
+                            <a href="/contests/detail/<%= contest.id %>" class="btn btn-outline btn-sm">Details</a>
+                        </div>
+                    </div>
+                <% }); %>
+            <% } else { %>
+                <div class="text-center w-100 py-5" style="grid-column: 1 / -1;">
+                    <p class="text-muted">No upcoming contests found at this time.</p>
+                </div>
+            <% } %>
+        </div>
+        
+        <div class="text-center mt-section">
+            <a href="/contests/list" class="btn btn-primary">View All Contests</a>
+        </div>
+    </section>
+
+    <!-- Sections 6 & 7: Tóm tắt Rules & FAQ -->
+    <section class="container mt-section">
+        <div class="grid-2-col">
+            <div>
+                <h2 class="section-title">Contest Rules</h2>
+                <p class="text-muted mb-15">Review our standard rules for eligibility, submission guidelines, and judging criteria before entering.</p>
+                <a href="/rules/contests" class="btn btn-outline">Read Full Rules</a>
+            </div>
+
+            <div>
+                <h2 class="section-title">FAQ</h2>
+                <p class="text-muted mb-15">Have questions about prize claims, multiple entries, or deadlines? We've got answers.</p>
+                <a href="/faq?category=contests" class="btn btn-outline">Visit FAQ Page</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 8: Bottom CTA -->
+    <section class="container mt-section mb-section">
+        <div class="cta-banner">
+            <h2 class="section-title">See our hall of fame.</h2>
+            <div class="mt-15">
+                <a href="/contests/winners" class="btn btn-outline">View Past Winners</a>
+            </div>
+        </div>
+    </section>
+</main>
+<script src="/js/contests.js"></script>
+<%- include('../partials/footer') %>

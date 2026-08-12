@@ -1,8 +1,11 @@
-<!-- views/partials/member-sidebar.ejs -->
+<!-- views/partials/member-sidebar.ejs
+     THUẦN HIỂN THỊ: danh sách menu do navigation.service dựng và controller
+     truyền xuống qua `sidebarNav`. Thêm module mới = thêm một dòng cấu hình
+     trong service, không cần sửa file này. -->
 <aside class="member-sidebar">
     <div>
         <div class="brand-title">Chef James<br>Thew</div>
-        
+
         <div class="user-mini-card">
             <% if (user.avatarUrl) { %>
                 <img src="<%= user.avatarUrl %>" alt="Avatar" class="user-mini-avatar">
@@ -19,29 +22,59 @@
         </div>
 
         <nav class="sidebar-nav">
-            <a href="/profile/dashboard" class="nav-item-link <%= activeTab === 'dashboard' ? 'active' : '' %>">
-                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-                Dashboard
-            </a>
-            <a href="/profile/recipes" class="nav-item-link <%= activeTab === 'recipes' ? 'active' : '' %>">
-                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
-                Recipes
-            </a>
-            <a href="/profile/subscription" class="nav-item-link <%= activeTab === 'subscription' ? 'active' : '' %>">
-                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
-                Subscription
-            </a>
-            <a href="/profile/settings" class="nav-item-link <%= activeTab === 'settings' ? 'active' : '' %>">
-                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-                Settings
-            </a>
+            <% (sidebarNav.profile || []).forEach(item => {
+                   // Mục cha sáng lên khi chính nó HOẶC một mục con đang mở.
+                   const childTabs = (item.children || []).map(c => c.tab);
+                   const groupActive = activeTab === item.tab || childTabs.includes(activeTab);
+            %>
+                <a href="<%= item.href %>" class="nav-item-link <%= groupActive ? 'active' : '' %>">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="<%= item.icon %>"></path></svg>
+                    <%= item.label %>
+                </a>
+                <% if ((item.children || []).length > 0) { %>
+                    <div class="sidebar-subnav">
+                        <% item.children.forEach(child => { %>
+                            <a href="<%= child.href %>" class="nav-subitem-link <%= activeTab === child.tab ? 'active' : '' %>">
+                                <%= child.label %>
+                            </a>
+                        <% }) %>
+                    </div>
+                <% } %>
+            <% }) %>
+
+            <% if ((sidebarNav.admin || []).length > 0) { %>
+                <div class="sidebar-nav-divider"></div>
+                <span class="sidebar-nav-label">Administration</span>
+                <% sidebarNav.admin.forEach(item => {
+                       // Cùng khuôn mục-con với menu Profile ở trên (Contest
+                       // Center đã dùng từ trước). Thêm ở đây là THUẦN BỔ SUNG:
+                       // mục admin nào không khai báo `children` vẫn vẽ y như cũ.
+                       const adminChildTabs = (item.children || []).map(c => c.tab);
+                       const adminGroupActive = activeTab === item.tab
+                           || adminChildTabs.includes(activeTab);
+                %>
+                    <a href="<%= item.href %>" class="nav-item-link <%= adminGroupActive ? 'active' : '' %>">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="<%= item.icon %>"></path></svg>
+                        <%= item.label %>
+                    </a>
+                    <% if ((item.children || []).length > 0) { %>
+                        <div class="sidebar-subnav">
+                            <% item.children.forEach(child => { %>
+                                <a href="<%= child.href %>" class="nav-subitem-link <%= activeTab === child.tab ? 'active' : '' %>">
+                                    <%= child.label %>
+                                </a>
+                            <% }) %>
+                        </div>
+                    <% } %>
+                <% }) %>
+            <% } %>
         </nav>
     </div>
 
     <div class="sidebar-footer">
         <button type="button" class="btn-book-table">BOOK PRIVATE TABLE</button>
         <div class="sidebar-links">
-            <a href="/support">Support</a>
+            <!-- Link "Support" đã gỡ: không có route /support nên nó luôn trả 404. -->
             <a href="/logout">Logout</a>
         </div>
     </div>

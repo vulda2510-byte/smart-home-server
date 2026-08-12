@@ -1,0 +1,178 @@
+<!-- Admin > Moderation Queue / Trash Center (Epic 1, Sprint C Phần 4).
+
+     MỘT trang cho MỌI hàng đợi. Không có trang riêng cho Recipe, Tip, Contest
+     hay FAQ: hàng đợi nào backend trả về thì trang này vẽ được hàng đợi đó, kể
+     cả hàng đợi Sprint sau mới thêm.
+
+     Trash Center KHÔNG phải một trang khác - nó chính là trang này với
+     queue = 'trash'. Tách ra sẽ thành hai bộ lọc, hai bảng và hai chỗ phải sửa.
+
+     Vỏ trang dùng lại nguyên vẹn của khu quản trị (dashboard-wrapper,
+     member-sidebar, content-card, admin-field, modal-overlay). -->
+
+<%- include('../partials/header') %>
+
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <!-- .mod-viewport: móc riêng của Moderation cho phép cột nội dung co lại
+         dưới bề rộng nội tại của bảng. Không đụng .main-viewport dùng chung. -->
+    <main class="main-viewport mod-viewport"
+          data-queue="<%= queueKey %>" data-pinned="<%= pinned ? '1' : '0' %>">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title" id="mqTitle"><%= pageTitle %></h1>
+                <p class="page-subtitle" id="mqSubtitle"><%= pageSubtitle %></p>
+            </div>
+            <div class="viewport-actions">
+                <button type="button" id="mqRefresh" class="btn-gold-outline">
+                    <i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh
+                </button>
+            </div>
+        </div>
+
+        <!-- Kết quả của thao tác vừa chạy (khôi phục / lưu trữ / xoá vĩnh viễn). -->
+        <div id="mqNotice" class="mod-notice" role="status" aria-live="polite"></div>
+
+        <!-- ==========================================================
+             BỘ LỌC
+             Mọi lựa chọn dựng từ dữ liệu backend gửi xuống (/contract và
+             /modules). KHÔNG có danh mục module hay danh sách trạng thái nào
+             viết cứng trong JavaScript.
+             ========================================================== -->
+        <form class="content-card mb-24" id="mqFilters" aria-labelledby="mqFilterHeading">
+            <h2 class="card-title" id="mqFilterHeading">
+                <i class="fa-solid fa-filter" aria-hidden="true"></i> Filters
+            </h2>
+
+            <div class="admin-filter-grid mod-filter-grid">
+                <label class="admin-field" id="mqQueueField">
+                    <span class="admin-field-label" for="mqQueue">Queue</span>
+                    <select id="mqQueue" aria-label="Queue"></select>
+                </label>
+
+                <label class="admin-field">
+                    <span class="admin-field-label" for="mqModule">Module</span>
+                    <select id="mqModule" aria-label="Module"></select>
+                </label>
+
+                <label class="admin-field">
+                    <span class="admin-field-label" for="mqState">Lifecycle state</span>
+                    <select id="mqState" aria-label="Lifecycle state"></select>
+                </label>
+
+                <label class="admin-field">
+                    <span class="admin-field-label" for="mqSort">Sort by</span>
+                    <select id="mqSort" aria-label="Sort by"></select>
+                </label>
+
+                <label class="admin-field">
+                    <span class="admin-field-label" for="mqOrder">Direction</span>
+                    <select id="mqOrder" aria-label="Sort direction"></select>
+                </label>
+
+                <label class="admin-field">
+                    <span class="admin-field-label" for="mqFrom">From</span>
+                    <input type="date" id="mqFrom" aria-label="From date">
+                </label>
+
+                <label class="admin-field">
+                    <span class="admin-field-label" for="mqTo">To</span>
+                    <input type="date" id="mqTo" aria-label="To date">
+                </label>
+
+                <!-- Ô tìm kiếm chỉ bật khi hợp đồng bộ lọc báo là hỗ trợ. Hôm
+                     nay backend báo KHÔNG (lifecycle_events không chứa văn bản
+                     của thực thể), nên ô này khoá lại kèm đúng lý do server đưa
+                     ra - thay vì tìm kiếm phía client trên một trang dữ liệu,
+                     việc sẽ cho ra kết quả sai mà trông như đúng. -->
+                <label class="admin-field mod-field-search">
+                    <span class="admin-field-label" for="mqSearch">Search</span>
+                    <input type="search" id="mqSearch" placeholder="Search…" disabled
+                           aria-describedby="mqSearchHint">
+                    <span class="field-hint" id="mqSearchHint"></span>
+                </label>
+
+                <div class="admin-field admin-field-actions">
+                    <button type="submit" class="btn-gold-solid" id="mqApply">Apply</button>
+                    <button type="button" class="btn-gold-outline" id="mqReset">Reset</button>
+                </div>
+            </div>
+        </form>
+
+        <!-- ==========================================================
+             KẾT QUẢ
+             ========================================================== -->
+        <section class="content-card" aria-labelledby="mqResultsHeading">
+            <div class="flex-between mod-results-head">
+                <h2 class="card-title" id="mqResultsHeading">
+                    <i class="fa-solid fa-list-check" aria-hidden="true"></i>
+                    <span id="mqResultsTitle">Results</span>
+                </h2>
+                <p class="field-hint" id="mqCount" aria-live="polite"></p>
+            </div>
+
+            <div id="mqStatus" class="mod-status" role="status" aria-live="polite"></div>
+
+            <!-- ==========================================================
+                 THANH THAO TÁC HÀNG LOẠT (Sprint C Phần 5)
+                 Chỉ hiện khi đã chọn ít nhất một mục. Nút nào hiện là do
+                 `permissions` của chính các mục đang chọn quyết định - không
+                 phải do vai trò người dùng hay tên module.
+                 ========================================================== -->
+            <div id="mqBulkBar" class="mod-bulkbar" role="group"
+                 aria-labelledby="mqBulkCount" hidden>
+                <p class="mod-bulk-count" id="mqBulkCount" aria-live="polite"></p>
+                <div class="mod-bulk-actions" id="mqBulkActions"></div>
+                <button type="button" class="mod-bulk-clear" id="mqBulkClear">Clear selection</button>
+            </div>
+
+            <!-- Tóm tắt kết quả của lô vừa chạy. -->
+            <div id="mqBulkResult" class="mod-bulk-result" role="status" aria-live="polite"></div>
+
+            <div class="mod-table-scroll" id="mqTableWrap">
+                <table class="admin-table mod-table mod-queue-table">
+                    <caption class="mod-sr-only" id="mqCaption">
+                        Moderation queue items with module, owner, lifecycle state and available actions.
+                        The first column selects rows for bulk actions.
+                    </caption>
+                    <thead>
+                        <tr>
+                            <th scope="col" class="mod-cell-select">
+                                <input type="checkbox" id="mqSelectAll"
+                                       aria-label="Select all items on this page">
+                            </th>
+                            <th scope="col">Item</th>
+                            <th scope="col">Module</th>
+                            <th scope="col">Lifecycle</th>
+                            <th scope="col">Publication</th>
+                            <th scope="col">Owner</th>
+                            <th scope="col">Last event</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mqBody">
+                        <tr class="mod-skeleton-row"><td colspan="8"></td></tr>
+                        <tr class="mod-skeleton-row"><td colspan="8"></td></tr>
+                        <tr class="mod-skeleton-row"><td colspan="8"></td></tr>
+                        <tr class="mod-skeleton-row"><td colspan="8"></td></tr>
+                        <tr class="mod-skeleton-row"><td colspan="8"></td></tr>
+                        <tr class="mod-skeleton-row"><td colspan="8"></td></tr>
+                        <tr class="mod-skeleton-row"><td colspan="8"></td></tr>
+                        <tr class="mod-skeleton-row"><td colspan="8"></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Phân trang vẽ NGUYÊN VẸN từ Pagination DTO. Trang không tự tính
+                 số trang, không tự đoán còn trang sau hay không. -->
+            <nav class="admin-pagination mod-pagination" id="mqPagination"
+                 aria-label="Queue pagination"></nav>
+        </section>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/moderation-ui.js"></script>
+<script src="/js/admin-moderation-queue.js"></script>

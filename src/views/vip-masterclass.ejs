@@ -1,0 +1,185 @@
+<%- include('partials/header') %>
+
+<main class="container mt-section">
+    <!-- Section 1: Hero Banner -->
+    <section class="page-hero vip-hero">
+        <div class="hero-content">
+            <span class="hero-badge">VIP EXCLUSIVE</span>
+            <h1 class="hero-title">VIP Masterclasses</h1>
+            <p class="hero-subtitle">Experience world-class culinary training from renowned chefs. This exclusive content is reserved for VIP members only.</p>
+        </div>
+    </section>
+
+    <!-- Section 2: VIP Benefits -->
+    <section class="vip-benefits mt-60">
+        <div class="benefits-grid">
+            <div class="benefit-card">
+                <div class="benefit-icon">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
+                    </svg>
+                </div>
+                <h3>Expert Instruction</h3>
+                <p>Learn directly from Michelin-starred chefs and culinary professionals.</p>
+            </div>
+
+            <div class="benefit-card">
+                <div class="benefit-icon">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2v20m10-10H2"></path>
+                        <circle cx="12" cy="12" r="10"></circle>
+                    </svg>
+                </div>
+                <h3>Live Q&A Sessions</h3>
+                <p>Participate in interactive sessions with celebrity chefs.</p>
+            </div>
+
+            <div class="benefit-card">
+                <div class="benefit-icon">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                        <line x1="2" y1="20" x2="22" y2="20"></line>
+                    </svg>
+                </div>
+                <h3>HD Video Content</h3>
+                <p>Access exclusive high-definition masterclass recordings.</p>
+            </div>
+
+            <div class="benefit-card">
+                <div class="benefit-icon">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"></path>
+                        <polyline points="17 5 17 19 7 19 7 5"></polyline>
+                    </svg>
+                </div>
+                <h3>Certificates</h3>
+                <p>Earn certificates of completion for each masterclass.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 3: Featured Masterclass -->
+    <section class="featured-masterclass mt-60">
+        <div class="masterclass-card">
+            <h2>Featured Masterclass Coming Soon</h2>
+            <p>
+                Exclusive VIP masterclasses are being prepared by our culinary team.
+                Check back soon for upcoming sessions featuring world-renowned chefs.
+            </p>
+            <div class="cta-section">
+                <a href="/membership" class="btn btn-secondary">Explore Membership Plans</a>
+                <a href="/" class="btn btn-outline">Back to Home</a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<style>
+    .vip-hero {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 60px 20px;
+        text-align: center;
+        border-radius: 8px;
+        margin-bottom: 40px;
+    }
+
+    .hero-content {
+        max-width: 600px;
+        margin: 0 auto;
+    }
+
+    .hero-badge {
+        display: inline-block;
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        margin-bottom: 16px;
+    }
+
+    .hero-title {
+        font-size: 36px;
+        margin-bottom: 12px;
+    }
+
+    .hero-subtitle {
+        font-size: 18px;
+        opacity: 0.9;
+    }
+
+    .vip-benefits {
+        max-width: 1000px;
+        margin: 0 auto;
+    }
+
+    .benefits-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 24px;
+        margin-bottom: 40px;
+    }
+
+    .benefit-card {
+        background: var(--bg-card, #f9fafb);
+        padding: 30px;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        text-align: center;
+    }
+
+    .benefit-icon {
+        color: #667eea;
+        margin-bottom: 16px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .benefit-card h3 {
+        font-size: 18px;
+        margin-bottom: 12px;
+        color: var(--text-primary, #1f2937);
+    }
+
+    .benefit-card p {
+        color: var(--text-secondary, #6b7280);
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .featured-masterclass {
+        max-width: 600px;
+        margin: 0 auto;
+    }
+
+    .masterclass-card {
+        background: var(--bg-card, #f9fafb);
+        padding: 40px;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        text-align: center;
+    }
+
+    .masterclass-card h2 {
+        color: var(--text-primary, #1f2937);
+        margin-bottom: 16px;
+    }
+
+    .masterclass-card p {
+        color: var(--text-secondary, #6b7280);
+        margin-bottom: 24px;
+        line-height: 1.6;
+    }
+
+    .cta-section {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+</style>
+
+<%- include('partials/footer') %>

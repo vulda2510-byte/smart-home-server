@@ -1,0 +1,172 @@
+<!-- admin.css đã được style.css @import sẵn nên không link lại ở đây. -->
+
+<%- include('../partials/header') %>
+
+<!-- Cùng layout, cùng sidebar, cùng class với Recipe / Tip Management. -->
+<div class="dashboard-wrapper">
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
+
+    <main class="main-viewport">
+        <div class="viewport-header">
+            <div class="viewport-heading">
+                <h1 class="page-title">Contest Management</h1>
+                <p class="page-subtitle">
+                    Every contest on the site, including drafts by other members and
+                    contests that have been locked.
+                </p>
+            </div>
+            <a href="/contests/new" class="btn-gold-solid">+ New Contest</a>
+        </div>
+
+        <!-- Thẻ tóm tắt: số liệu do /api/v1/contests/admin/summary trả về. -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <span class="stat-card-value" id="ctStatTotal">—</span>
+                <span class="stat-card-label">Total</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="ctStatPublished">—</span>
+                <span class="stat-card-label">Published</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="ctStatDraft">—</span>
+                <span class="stat-card-label">Draft</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="ctStatUpcoming">—</span>
+                <span class="stat-card-label">Upcoming</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="ctStatRunning">—</span>
+                <span class="stat-card-label">Running</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="ctStatClosed">—</span>
+                <span class="stat-card-label">Closed</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="ctStatBanned">—</span>
+                <span class="stat-card-label">Banned</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-card-value" id="ctStatFeatured">—</span>
+                <span class="stat-card-label">Featured</span>
+            </div>
+        </div>
+
+        <!-- Bộ lọc: mọi lựa chọn sinh từ DB (categories) hoặc model (status) -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-filter"></i> Search &amp; Filter</h3>
+
+            <div class="search-input-group admin-search">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="adminContestSearchInput"
+                       placeholder="Search by title, description, rules, location or host…">
+            </div>
+
+            <div class="admin-filter-grid">
+                <label class="admin-field">
+                    <span class="admin-field-label">Publish status</span>
+                    <select id="adminContestPublishFilter">
+                        <option value="">Any</option>
+                        <% publishStatusOptions.forEach(ps => { %>
+                            <option value="<%= ps %>"><%= ps %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Contest status</span>
+                    <select id="adminContestStatusFilter">
+                        <option value="">Any</option>
+                        <% statusOptions.forEach(st => { %>
+                            <option value="<%= st %>"><%= st %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Category</span>
+                    <select id="adminContestCategoryFilter">
+                        <option value="">Any category</option>
+                        <% (categories || []).forEach(cat => { %>
+                            <option value="<%= cat.slug %>"><%= cat.name %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Featured</span>
+                    <select id="adminContestFeaturedFilter">
+                        <option value="">Any</option>
+                        <option value="true">Featured only</option>
+                        <option value="false">Not featured</option>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Banned</span>
+                    <select id="adminContestBannedFilter">
+                        <option value="">Any</option>
+                        <option value="true">Banned only</option>
+                        <option value="false">Not banned</option>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Owner</span>
+                    <input type="text" id="adminContestOwnerFilter" placeholder="username or email">
+                </label>
+                <label class="admin-field">
+                    <span class="admin-field-label">Sort</span>
+                    <select id="adminContestSortFilter">
+                        <% sortOptions.forEach(s => { %>
+                            <option value="<%= s %>"><%= s.replace(/_/g, ' ') %></option>
+                        <% }) %>
+                    </select>
+                </label>
+                <div class="admin-field admin-field-actions">
+                    <button type="button" id="adminContestResetFilters" class="btn-gold-outline">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Thanh thao tác hàng loạt: chỉ hiện khi đã chọn ít nhất một dòng. -->
+        <div class="content-card mb-24 admin-bulk-bar" id="adminContestBulkBar" hidden>
+            <div class="admin-bulk-info">
+                <label class="admin-bulk-check">
+                    <input type="checkbox" id="adminContestSelectAll">
+                    <span>Select all on this page</span>
+                </label>
+                <span class="text-muted text-sm" id="adminContestSelectedCount">0 selected</span>
+            </div>
+            <div class="admin-bulk-actions">
+                <% bulkActions.forEach(action => { %>
+                    <button type="button"
+                            class="<%= (action === 'delete' || action === 'ban') ? 'btn-danger-outline' : 'btn-gold-outline' %> btn-bulk-action"
+                            data-action="<%= action %>"><%= action %></button>
+                <% }) %>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="flex-between mb-24">
+                <label class="admin-bulk-check">
+                    <input type="checkbox" id="adminContestSelectAllTop">
+                    <span class="text-muted text-sm">Select all on this page</span>
+                </label>
+                <span class="text-muted text-sm" id="ctStatShown">—</span>
+            </div>
+
+            <div id="adminContestsList">
+                <div class="empty-state">
+                    <i class="fa-regular fa-hourglass empty-state-icon"></i>
+                    <p class="empty-state-title">Loading contests…</p>
+                </div>
+            </div>
+            <div id="adminContestPagination" class="admin-pagination"></div>
+        </div>
+    </main>
+</div>
+
+<%- include('../partials/footer') %>
+
+<!-- Danh sách trạng thái cho các ô đổi nhanh trên từng dòng (đọc từ model) -->
+<script id="contestPublishStatusData" type="application/json"><%- JSON.stringify(publishStatusOptions || []) %></script>
+<script id="contestStatusData" type="application/json"><%- JSON.stringify(statusOptions || []) %></script>
+<script src="/js/admin-contests.js"></script>

@@ -1,0 +1,325 @@
+<%- include('../partials/header') %>
+
+<!-- /faq (Sprint 8, Phần 2) - Help Center công khai.
+     FAQ TÁCH KHỎI Support Center: người dùng đọc câu trả lời sẵn có trước, còn
+     vướng thì mới đi tiếp sang Feedback / Contact ở cuối trang.
+
+     Tìm kiếm, lọc danh mục và phân trang chạy TRÊN SERVER (form GET ->
+     faq.service -> repository). Không lọc bằng JavaScript trên danh sách đã
+     tải: như vậy vẫn hoạt động khi JavaScript bị chặn, và quy tắc "chỉ hiện mục
+     đã xuất bản" chỉ tồn tại ở MỘT nơi.
+
+     ACCORDION dùng <details>/<summary> có sẵn của trình duyệt - không thêm thư
+     viện nào, và vẫn mở/đóng được khi JavaScript không chạy. -->
+<div class="faq-page">
+    <section class="faq-hero">
+        <div class="container">
+            <p class="faq-eyebrow">Help Center</p>
+            <h1 class="faq-title">Frequently Asked Questions</h1>
+            <p class="faq-lead">
+                Answers to the questions our members ask most. Search below, or browse by
+                category. If you cannot find what you need, our support team is one click away.
+            </p>
+
+            <!-- Tìm kiếm nổi bật: đây là hành vi chính của trang. -->
+            <form class="faq-search" method="get" action="/faq">
+                <label class="sr-only" for="faqSearchInput">Search the FAQ</label>
+                <input type="search" id="faqSearchInput" name="search"
+                       value="<%= page.filters.search %>" maxlength="120"
+                       placeholder="Search questions and answers…">
+                <% if (page.filters.category) { %>
+                    <input type="hidden" name="category" value="<%= page.filters.category %>">
+                <% } %>
+                <button type="submit" class="btn-gold-solid">Search</button>
+            </form>
+        </div>
+    </section>
+
+    <div class="container faq-container">
+        <div class="faq-layout">
+            <!-- ============================================================
+                 CỘT TRÁI - danh mục + các khối phụ
+                 ============================================================ -->
+            <aside class="faq-sidebar">
+                <nav class="faq-block" aria-label="FAQ categories">
+                    <h2 class="faq-block-title">Categories</h2>
+                    <ul class="faq-category-list">
+                        <li>
+                            <a href="/faq<%= page.filters.search ? '?search=' + encodeURIComponent(page.filters.search) : '' %>"
+                               class="faq-category-link<%= page.filters.category ? '' : ' is-active' %>">
+                                All categories
+                            </a>
+                        </li>
+                        <% page.categories.forEach(cat => { %>
+                            <li>
+                                <a href="/faq?category=<%= encodeURIComponent(cat.value) %><%= page.filters.search ? '&search=' + encodeURIComponent(page.filters.search) : '' %>"
+                                   class="faq-category-link<%= cat.value === page.filters.category ? ' is-active' : '' %>">
+                                    <%= cat.label %>
+                                    <span class="faq-category-count"><%= cat.total %></span>
+                                </a>
+                            </li>
+                        <% }) %>
+                    </ul>
+                </nav>
+
+                <% if (page.popular && page.popular.length) { %>
+                    <section class="faq-block">
+                        <h2 class="faq-block-title">Popular questions</h2>
+                        <ol class="faq-mini-list">
+                            <% page.popular.forEach(item => { %>
+                                <li><a href="/faq/<%= item.id %>"><%= item.title %></a></li>
+                            <% }) %>
+                        </ol>
+                    </section>
+                <% } %>
+
+                <% if (page.recentlyUpdated && page.recentlyUpdated.length) { %>
+                    <section class="faq-block">
+                        <h2 class="faq-block-title">Recently updated</h2>
+                        <ul class="faq-mini-list">
+                            <% page.recentlyUpdated.forEach(item => { %>
+                                <li>
+                                    <a href="/faq/<%= item.id %>"><%= item.title %></a>
+                                    <span class="faq-mini-date">
+                                        <%= new Date(item.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) %>
+                                    </span>
+                                </li>
+                            <% }) %>
+                        </ul>
+                    </section>
+                <% } %>
+            </aside>
+
+            <!-- ============================================================
+                 CỘT PHẢI - danh sách accordion
+                 ============================================================ -->
+            <div class="faq-main">
+                <div class="faq-result-bar">
+                    <p class="faq-result-count">
+                        <% if (page.isFiltered) { %>
+                            <strong><%= page.count %></strong>
+                            result<%= page.count === 1 ? '' : 's' %>
+                            <% if (page.filters.search) { %>
+                                for &ldquo;<%= page.filters.search %>&rdquo;
+                            <% } %>
+                            <% if (page.filters.category) { %>
+                                in <%= page.categories.find(c => c.value === page.filters.category) ? page.categories.find(c => c.value === page.filters.category).label : page.filters.category %>
+                            <% } %>
+                        <% } else { %>
+                            <strong><%= page.count %></strong> question<%= page.count === 1 ? '' : 's' %>
+                        <% } %>
+                    </p>
+                    <% if (page.isFiltered) { %>
+                        <a href="/faq" class="faq-clear">Clear filters</a>
+                    <% } %>
+                </div>
+
+                <% if (!page.items.length) { %>
+                    <!-- Hai tình huống rỗng KHÁC NHAU cần hai câu trả lời khác nhau. -->
+                    <div class="content-card faq-empty">
+                        <% if (page.isFiltered) { %>
+                            <h2 class="faq-empty-title">No answers match your search</h2>
+                            <p class="faq-empty-text">
+                                Try a different wording, or
+                                <a href="/faq">browse every question</a>.
+                                Still stuck? Ask us below and we will answer it.
+                            </p>
+                        <% } else { %>
+                            <h2 class="faq-empty-title">No questions published yet</h2>
+                            <p class="faq-empty-text">
+                                Our Help Center is being written. Ask a question below and we
+                                will answer it.
+                            </p>
+                        <% } %>
+                    </div>
+                <% } else { %>
+                    <div class="faq-list" id="faqList">
+                        <% page.items.forEach((item, i) => { %>
+                            <details class="faq-item" id="<%= item.anchor %>" <%= i === 0 && !page.isFiltered ? 'open' : '' %>>
+                                <summary class="faq-item-summary">
+                                    <span class="faq-item-heading">
+                                        <span class="faq-item-title"><%= item.title %></span>
+                                        <span class="faq-item-cat"><%= item.categoryLabel %></span>
+                                    </span>
+                                    <span class="faq-item-chevron" aria-hidden="true"></span>
+                                </summary>
+
+                                <div class="faq-item-body">
+                                    <!-- Nội dung do admin nhập là VĂN BẢN THUẦN. Xuất bằng
+                                         <%%= %> (EJS tự thoát HTML) và để CSS
+                                         white-space: pre-wrap lo phần xuống dòng - không
+                                         dùng <%%- %>, nếu không một thẻ script dán vào ô
+                                         soạn thảo sẽ chạy trên trang công khai. -->
+                                    <p class="faq-item-question"><%= item.question %></p>
+                                    <div class="faq-item-answer"><%= item.answer %></div>
+
+                                    <div class="faq-item-foot">
+                                        <a href="/faq/<%= item.id %>" class="faq-item-more">
+                                            Open full answer &rsaquo;
+                                        </a>
+                                        <% if (item.helpfulPercentage !== null) { %>
+                                            <span class="faq-item-helpful">
+                                                <%= item.helpfulPercentage %>% found this helpful
+                                            </span>
+                                        <% } %>
+                                    </div>
+                                </div>
+                            </details>
+                        <% }) %>
+                    </div>
+
+                    <!-- Phân trang. Giữ nguyên bộ lọc hiện hành trên mọi liên kết,
+                         nếu không bấm sang trang 2 sẽ âm thầm xoá kết quả tìm kiếm. -->
+                    <% if (page.totalPages > 1) { %>
+                        <nav class="faq-pagination" aria-label="FAQ pages">
+                            <% for (let p = 1; p <= page.totalPages; p++) { %>
+                                <a href="/faq?page=<%= p %><%= page.filters.search ? '&search=' + encodeURIComponent(page.filters.search) : '' %><%= page.filters.category ? '&category=' + encodeURIComponent(page.filters.category) : '' %>"
+                                   class="<%= p === page.page ? 'btn-gold-solid' : 'btn-gold-outline' %>"><%= p %></a>
+                            <% } %>
+                        </nav>
+                    <% } %>
+                <% } %>
+
+                <!-- ============================================================
+                     ĐẶT CÂU HỎI - đầu vào của Question Queue
+                     ============================================================ -->
+                <section class="content-card faq-ask" id="faqAsk">
+                    <h2 class="faq-ask-title">Still need an answer?</h2>
+                    <p class="faq-ask-lead">
+                        Ask your question below. We group similar questions together, and the
+                        ones asked most often get added to this page.
+                    </p>
+
+                    <form id="faqAskForm" class="faq-ask-form" autocomplete="off" novalidate>
+                        <div class="form-group">
+                            <label class="faq-label" for="askTitle">Question title <span class="req">*</span></label>
+                            <input type="text" id="askTitle" name="title" minlength="5" maxlength="255"
+                                   placeholder="Summarize your question in one line" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="faq-label" for="askCategory">Category</label>
+                            <select id="askCategory" name="category">
+                                <% categories.forEach(cat => { %>
+                                    <option value="<%= cat.value %>"
+                                        <%= cat.value === page.filters.category ? 'selected' : '' %>>
+                                        <%= cat.label %>
+                                    </option>
+                                <% }) %>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="faq-label" for="askQuestion">Your question <span class="req">*</span></label>
+                            <textarea id="askQuestion" name="question" rows="5" minlength="10" maxlength="5000"
+                                      placeholder="Give us enough detail to answer it well." required></textarea>
+                        </div>
+
+                        <% if (signedIn) { %>
+                            <!-- Thành viên KHÔNG bị hỏi lại. Khối này chỉ để hiển thị;
+                                 server lấy danh tính từ phiên đăng nhập chứ không tin
+                                 vào bất cứ giá trị nào gửi lên. -->
+                            <p class="faq-account">
+                                Asking as <strong><%= contact.name %></strong> (<%= contact.email %>).
+                            </p>
+                        <% } else { %>
+                            <div class="form-row-2">
+                                <div class="form-group">
+                                    <label class="faq-label" for="askName">Name <span class="req">*</span></label>
+                                    <input type="text" id="askName" name="guestName" maxlength="150" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="faq-label" for="askEmail">Email <span class="req">*</span></label>
+                                    <input type="email" id="askEmail" name="guestEmail" maxlength="255" required>
+                                </div>
+                            </div>
+
+                            <!-- Chống spam dùng CHUNG với Support Center
+                                 (antiSpam.service). Thử thách do server sinh và tự ký. -->
+                            <div class="form-group" id="askCaptchaGroup">
+                                <label class="faq-label" for="askCaptchaAnswer">
+                                    Anti-spam check <span class="req">*</span>
+                                </label>
+                                <div class="captcha-row">
+                                    <span class="captcha-question" id="askCaptchaQuestion">Loading…</span>
+                                    <input type="text" id="askCaptchaAnswer" name="captchaAnswer"
+                                           inputmode="numeric" maxlength="20" required>
+                                    <button type="button" class="btn-gold-outline" id="askCaptchaRefresh">New question</button>
+                                </div>
+                                <input type="hidden" id="askCaptchaToken" name="captchaToken">
+                            </div>
+
+                            <!-- Bẫy mật: người thật không nhìn thấy trường này nên không
+                                 bao giờ điền. -->
+                            <div class="hp-field" aria-hidden="true">
+                                <label for="askWebsite">Leave this field empty</label>
+                                <input type="text" id="askWebsite" name="website" tabindex="-1" autocomplete="off">
+                            </div>
+                        <% } %>
+
+                        <p class="faq-ask-note">
+                            Questions are reviewed before they appear here.
+                            <% if (signedIn) { %>
+                                You can track yours in
+                                <a href="/profile/questions">Profile &rsaquo; My Questions</a>,
+                                and withdraw it within <%= withdrawWindowHours %> hours.
+                            <% } else { %>
+                                Sign in before asking if you want to track its status.
+                            <% } %>
+                        </p>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn-gold-solid" id="askSubmit">Submit question</button>
+                        </div>
+
+                        <p class="form-feedback" id="askResult" role="status" aria-live="polite"></p>
+                    </form>
+
+                    <!-- Màn xác nhận, thay chỗ biểu mẫu sau khi gửi thành công. -->
+                    <div class="faq-ask-success" id="askSuccess" hidden>
+                        <h3 class="faq-ask-title">Thank you — your question is in.</h3>
+                        <p class="faq-ask-lead" id="askSuccessText"></p>
+                        <div class="form-actions">
+                            <% if (signedIn) { %>
+                                <a href="/profile/questions" class="btn-gold-solid">View my questions</a>
+                            <% } %>
+                            <button type="button" class="btn-gold-outline" id="askAnother">Ask another question</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ============================================================
+                     LỐI ĐI TIẾP - FAQ trước, Support Center sau
+                     ============================================================ -->
+                <section class="faq-next">
+                    <h2 class="faq-next-title">Need more help?</h2>
+                    <div class="faq-next-grid">
+                        <a href="/support/feedback" class="faq-next-card">
+                            <span class="faq-next-kicker">Support Center</span>
+                            <span class="faq-next-name">Send Feedback</span>
+                            <span class="faq-next-text">Rate your experience or report a bug.</span>
+                        </a>
+                        <a href="/support/contact" class="faq-next-card">
+                            <span class="faq-next-kicker">Support Center</span>
+                            <span class="faq-next-name">Contact Support</span>
+                            <span class="faq-next-text">Partnerships, billing, or anything needing a reply.</span>
+                        </a>
+                        <a href="/rules" class="faq-next-card">
+                            <span class="faq-next-kicker">Policies</span>
+                            <span class="faq-next-name">Rules</span>
+                            <span class="faq-next-text">Website, recipe, and contest policies in full.</span>
+                        </a>
+                    </div>
+                    <p class="faq-next-mail">
+                        Prefer email? Write to
+                        <a href="mailto:<%= supportEmail %>"><%= supportEmail %></a>.
+                    </p>
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script src="/js/faq.js"></script>

@@ -1,10 +1,8 @@
-<link rel="stylesheet" href="/css/member-dashboard.css">
-<link rel="stylesheet" href="/css/profile.css">
 
 <%- include('../partials/header') %>
 
 <div class="dashboard-wrapper">
-    <%- include('../partials/member-sidebar', { user, activeTab, membership }) %>
+    <%- include('../partials/member-sidebar', { user, activeTab, membership, sidebarNav }) %>
 
     <main class="main-viewport">
         <div class="viewport-header">
@@ -84,6 +82,38 @@
             </form>
         </div>
 
+        <!-- Announcement Settings (Sprint 6).
+             Giá trị hiện tại do /api/v1/announcements/settings nạp, nên trang
+             này không phải truy vấn thêm ở server và không nhân bản logic. -->
+        <div class="content-card mb-24">
+            <h3 class="card-title"><i class="fa-solid fa-bell"></i> Announcement Settings</h3>
+            <form id="announcementSettingsForm" class="settings-form">
+                <label class="announcement-toggle">
+                    <input type="checkbox" id="allowWebsiteAnnouncements" checked>
+                    <span class="announcement-toggle-text">
+                        <span class="announcement-toggle-label">Receive Website Announcement</span>
+                        <span class="announcement-toggle-hint">
+                            Show site-wide announcements in the bell and in Profile &gt; Announcement.
+                            Messages about your own recipes, tips and contests are always delivered.
+                        </span>
+                    </span>
+                </label>
+                <label class="announcement-toggle">
+                    <input type="checkbox" id="allowEmailAnnouncements" checked>
+                    <span class="announcement-toggle-text">
+                        <span class="announcement-toggle-label">Receive Email Announcement</span>
+                        <span class="announcement-toggle-hint">
+                            When this is off and an administrator sends "Website + Email",
+                            only the website copy is delivered to you.
+                        </span>
+                    </span>
+                </label>
+                <div class="form-actions">
+                    <button type="submit" class="btn-gold-solid">Save Preferences</button>
+                </div>
+            </form>
+        </div>
+
         <!-- Change Email -->
         <div class="content-card mb-24">
             <h3 class="card-title"><i class="fa-solid fa-envelope"></i> Email Address</h3>
@@ -129,3 +159,4 @@
 <%- include('../partials/footer') %>
 
 <script src="/js/profile.js"></script>
+<script src="/js/announcement-settings.js"></script>

@@ -1,6 +1,15 @@
 'use strict';
 const bcrypt = require('bcrypt');
 const profileRepository = require('../repositories/profile.repository');
+const membershipService = require('./membership.service');
+const recipeService = require('./recipe.service');
+const tipService = require('./tip.service');
+const contestService = require('./contest.service');
+const contestSubmissionService = require('./contestSubmission.service');
+const settingService = require('./setting.service');
+
+const DEFAULT_BCRYPT_ROUNDS = 10;
+const DEFAULT_PASSWORD_MIN_LENGTH = 8;
 
 class ProfileService {
     // Chuẩn hóa dữ liệu User + Profile thành 1 object phẳng cho view.
@@ -40,57 +49,14 @@ class ProfileService {
         return { recipesCount, followersCount, likesCount, savedCount };
     }
 
-    // NGUỒN SỰ THẬT DUY NHẤT cho cấp thành viên.
-    // Sidebar badge và trang Subscription đều dùng hàm này nên không bao giờ lệch nhau.
+    // Cấp thành viên được ủy quyền hoàn toàn cho membershipService.
+    // Trang Membership, Profile, Sidebar và authorize() gọi chung một resolver
+    // nên không bao giờ hiển thị lệch nhau.
     //
-    // Thứ tự ưu tiên (toàn bộ đều là dữ liệu thật trong DB):
-    //   1. Bản ghi user_subscriptions còn hiệu lực (kèm membership_plans)
-    //   2. Nếu chưa có bản ghi (vd. nâng cấp qua /membership/success chỉ set users.role),
-    //      tra membership_plans theo tên khớp users.role
-    //   3. Nếu role không khớp gói nào (vd. 'admin'), hiển thị chính role đó
+    // users.role KHÔNG còn là nguồn dữ liệu ở đây - nó chỉ được truyền vào để
+    // resolver biết có cần đồng bộ lại cache phân quyền hay không.
     async resolveMembership(userId, role) {
-        const subscription = await profileRepository.findActiveSubscription(userId);
-
-        if (subscription && subscription.plan) {
-            return {
-                planName: subscription.plan.name,
-                price: subscription.plan.price,
-                billingCycle: subscription.plan.billing_cycle,
-                features: subscription.plan.features || [],
-                status: subscription.status,
-                startDate: subscription.start_date,
-                endDate: subscription.end_date,
-                autoRenew: subscription.auto_renew,
-                hasSubscriptionRecord: true
-            };
-        }
-
-        const planFromRole = await profileRepository.findPlanByName(role);
-        if (planFromRole) {
-            return {
-                planName: planFromRole.name,
-                price: planFromRole.price,
-                billingCycle: planFromRole.billing_cycle,
-                features: planFromRole.features || [],
-                status: 'active',
-                startDate: null,
-                endDate: null,
-                autoRenew: null,
-                hasSubscriptionRecord: false
-            };
-        }
-
-        return {
-            planName: (role || 'free').toUpperCase(),
-            price: null,
-            billingCycle: null,
-            features: [],
-            status: 'active',
-            startDate: null,
-            endDate: null,
-            autoRenew: null,
-            hasSubscriptionRecord: false
-        };
+        return membershipService.resolveMembership(userId, { currentRole: role });
     }
 
     async searchUsers(query, currentUserId) {
@@ -121,14 +87,22 @@ class ProfileService {
         return { user, stats, membership };
     }
 
-    async getRecipesData(userId) {
+    /**
+     * Profile > My Recipes & Saved Recipes.
+     *
+     * Danh sách do recipeService dựng (giống hệt cách trang My Tips gọi
+     * tipService và My Contests gọi contestService) - profile KHÔNG truy vấn
+     * thẳng bảng recipes nữa, nên thẻ ở Profile mang đúng những cờ mà thẻ ở
+     * trang công khai và trang quản trị đang có.
+     */
+    async getRecipesData(userId, access) {
         const user = await this.getCurrentUser(userId);
         if (!user) return null;
         const [stats, membership, myRecipes, savedRecipes] = await Promise.all([
             this.getStats(userId),
             this.resolveMembership(userId, user.role),
-            profileRepository.findMyRecipes(userId),
-            profileRepository.findSavedRecipes(userId)
+            recipeService.findMineForProfile(userId, access),
+            recipeService.findSavedForProfile(userId, access)
         ]);
         return {
             user,
@@ -136,6 +110,90 @@ class ProfileService {
             membership,
             recipes: { my: myRecipes, saved: savedRecipes }
         };
+    }
+
+    // Profile > My Tips. Danh sách tip do tipService dựng (kể cả bản nháp của
+    // chính người dùng) - profile không truy vấn thẳng bảng tips.
+    async getTipsData(userId, access) {
+        const user = await this.getCurrentUser(userId);
+        if (!user) return null;
+        const [stats, membership, tips] = await Promise.all([
+            this.getStats(userId),
+            this.resolveMembership(userId, user.role),
+            tipService.findMineForProfile(userId, access)
+        ]);
+        return { user, stats, membership, tips };
+    }
+
+    // Profile > My Contest Entries. Danh sách do contestSubmissionService dựng
+    // (kể cả bài đang chờ duyệt) - profile không truy vấn thẳng bảng.
+    async getContestEntriesData(userId, access) {
+        const user = await this.getCurrentUser(userId);
+        if (!user) return null;
+        const [stats, membership, entries] = await Promise.all([
+            this.getStats(userId),
+            this.resolveMembership(userId, user.role),
+            contestSubmissionService.findMineForProfile(userId, access)
+        ]);
+        return { user, stats, membership, entries };
+    }
+
+    // ------------------------------------------------------------------
+    // Contest Center (Sprint 3)
+    //
+    // profileService chỉ GHÉP dữ liệu: phần cuộc thi do contestService đếm,
+    // phần bài dự thi do contestSubmissionService đếm. Không có truy vấn contest
+    // nào được viết ở đây - mỗi module vẫn sở hữu dữ liệu của chính nó.
+    // ------------------------------------------------------------------
+
+    // Profile > Contest Center > Overview
+    async getContestCenterData(userId, access) {
+        const user = await this.getCurrentUser(userId);
+        if (!user) return null;
+
+        const [stats, membership, hosting, participating, wins] = await Promise.all([
+            this.getStats(userId),
+            this.resolveMembership(userId, user.role),
+            contestService.getOwnerOverview(userId, access),
+            contestSubmissionService.getMyEntryStats(userId, access),
+            // Lịch sử đoạt giải (Sprint 5) - do contestService dựng, profile
+            // KHÔNG truy vấn thẳng bảng contest_winners.
+            contestService.getMyWinningHistory(userId)
+        ]);
+
+        return { user, stats, membership, hosting, participating, wins };
+    }
+
+    // Profile > Contest Center > My Contests
+    async getMyContestsData(userId, access) {
+        const user = await this.getCurrentUser(userId);
+        if (!user) return null;
+
+        const [stats, membership, contests] = await Promise.all([
+            this.getStats(userId),
+            this.resolveMembership(userId, user.role),
+            contestService.findMineWithStats(userId, access)
+        ]);
+
+        return { user, stats, membership, contests };
+    }
+
+    /**
+     * Profile > Contest Statistics (một cuộc thi).
+     * Quyền sở hữu do contestService.getContestStatistics kiểm tra (ném 401/403/404),
+     * profileService KHÔNG tự kiểm tra lại để tránh hai bộ quy tắc.
+     */
+    async getContestStatisticsData(userId, contestIdOrSlug, access) {
+        const user = await this.getCurrentUser(userId);
+        if (!user) return null;
+
+        const [stats, membership, statistics] = await Promise.all([
+            this.getStats(userId),
+            this.resolveMembership(userId, user.role),
+            contestService.getContestStatistics(contestIdOrSlug, access)
+        ]);
+
+        return { user, stats, membership, ...statistics };
     }
 
     async getSubscriptionData(userId) {
@@ -198,8 +256,9 @@ class ProfileService {
             err.status = 400;
             throw err;
         }
-        if (!newPassword || newPassword.length < 8) {
-            const err = new Error('New password must be at least 8 characters long.');
+        const passwordMinLength = (await settingService.getInteger('security.password_min_length')) || DEFAULT_PASSWORD_MIN_LENGTH;
+        if (!newPassword || newPassword.length < passwordMinLength) {
+            const err = new Error(`New password must be at least ${passwordMinLength} characters long.`);
             err.status = 400;
             throw err;
         }
@@ -223,7 +282,8 @@ class ProfileService {
             throw err;
         }
 
-        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        const bcryptRounds = (await settingService.getInteger('security.bcrypt_rounds')) || DEFAULT_BCRYPT_ROUNDS;
+        const hashedPassword = await bcrypt.hash(newPassword, bcryptRounds);
         await user.update({ password_hash: hashedPassword });
         return { success: true };
     }

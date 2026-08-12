@@ -1,348 +1,596 @@
 'use strict';
-const { Contest, ContestSubmission, ContestWinner, Comment, User, Like, Sequelize } = require('../models');
-const { Op } = Sequelize;
+const fs = require('fs');
 const contestService = require('../services/contest.service');
+const { stripInternalLifecycleFields } = require('../utils/lifecycleFields');
+
+/**
+ * KHÔNG import Model ở tầng này.
+ *
+ * Trước sprint này controller tự gọi thẳng Contest / Comment / Like / User và
+ * chứa cả logic nghiệp vụ (kiểm tra quyền theo role, sinh slug, ghép comment).
+ * Toàn bộ đã chuyển xuống service + repository, đúng chuỗi
+ * Routes -> Validators -> Controllers -> Services -> Repositories -> Models
+ * mà Recipes và Tips đang dùng.
+ */
+
+// Trang từ chối truy cập kèm lời mời nâng cấp - dùng chung markup 'error'.
+function renderUpgradeRequired(res, message) {
+  return res.status(403).render('error', {
+    title: 'Members Only - James Thew',
+    message: message || 'Bạn cần nâng cấp gói tài khoản để sử dụng tính năng này.'
+  });
+}
+
+function sendError(res, error, fallback = 'Internal server error') {
+  const status = error && error.status ? error.status : 500;
+  if (status >= 500) {
+    console.error('contest.controller error:', error);
+  }
+  return res.status(status).json({
+    success: false,
+    message: (error && error.message) || fallback
+  });
+}
 
 class ContestController {
-  // 1. Lấy danh sách tất cả cuộc thi
+  // ==================================================================
+  // A. TRANG WEB (EJS)
+  // ==================================================================
+
+  // GET /contests/list - danh sách cuộc thi (bộ lọc do JS gọi API).
+  async renderList(req, res, next) {
+    try {
+      const categories = await contestService.getCategories();
+      res.render('contests/contests-list', {
+        title: 'All Culinary Contests | JamesThew',
+        categories,
+        statusOptions: contestService.statusOptions,
+        typeOptions: contestService.typeOptions,
+        scaleOptions: contestService.scaleOptions,
+        access: req.contestAccess
+      });
+    } catch (error) {
+      console.error('contest.controller.renderList error:', error);
+      next(error);
+    }
+  }
+
+  /**
+   * GET /contests/detail/:id - trang chi tiết cuộc thi.
+   *
+   * Controller mỏng: nó chỉ DỊCH ba trạng thái mà service trả về sang ba phản
+   * hồi HTTP. Quyết định "được xem hay không" hoàn toàn nằm ở
+   * contestService.applyDetailPolicy - view không tự suy luận gì.
+   *
+   *   not_found -> 404 trang lỗi chuẩn
+   *   blocked   -> 200 trang chặn (cuộc thi có thật nhưng đã bị gỡ)
+   *   ok        -> 200 trang chi tiết như cũ
+   */
+  async renderDetail(req, res, next) {
+    try {
+      const result = await contestService.findByIdForViewer(req.params.id, req.contestAccess);
+
+      if (result.state === 'not_found') {
+        return res.status(404).render('error', {
+          title: 'Contest Not Found - James Thew',
+          message: 'Cuộc thi bạn tìm không tồn tại.'
+        });
+      }
+
+      // 200 chứ KHÔNG phải 404: cuộc thi có tồn tại, chỉ là đã bị gỡ. Trang này
+      // không chứa bất kỳ nút bấm hay dữ liệu nào của cuộc thi.
+      if (result.state === 'blocked') {
+        return res.status(200).render('contests/contest-blocked', {
+          title: 'Contest Unavailable - James Thew',
+          banReason: result.banReason
+        });
+      }
+
+      return res.render('contests/contest-detail', {
+        title: `${result.contest.title} - James Thew`,
+        contestId: req.params.id
+      });
+    } catch (error) {
+      console.error('contest.controller.renderDetail error:', error);
+      next(error);
+    }
+  }
+
+  // GET /contests/new - form Tạo cuộc thi.
+  async renderCreateForm(req, res, next) {
+    try {
+      contestService.assertCanAuthor(req.contestAccess);
+      const categories = await contestService.getCategories();
+
+      res.render('contests/contest-form', {
+        title: 'Host a Contest - James Thew',
+        mode: 'create',
+        contest: null,
+        categories,
+        selectedCategoryIds: [],
+        statusOptions: contestService.statusOptions,
+        publishStatusOptions: contestService.publishStatusOptions,
+        typeOptions: contestService.typeOptions,
+        scaleOptions: contestService.scaleOptions,
+        access: req.contestAccess
+      });
+    } catch (error) {
+      if (error.status === 403) return renderUpgradeRequired(res, error.message);
+      if (error.status === 401) return res.redirect('/login');
+      console.error('contest.controller.renderCreateForm error:', error);
+      next(error);
+    }
+  }
+
+  // GET /contests/:id/edit - form Sửa (service tự chặn nếu không phải chủ / admin).
+  async renderEditForm(req, res, next) {
+    try {
+      const [contest, categories] = await Promise.all([
+        contestService.getEditableContest(req.params.id, req.contestAccess),
+        contestService.getCategories()
+      ]);
+
+      res.render('contests/contest-form', {
+        title: `Edit ${contest.title} - James Thew`,
+        mode: 'edit',
+        contest: stripInternalLifecycleFields(contest.toJSON()),
+        categories,
+        selectedCategoryIds: (contest.categories || []).map(c => c.id),
+        statusOptions: contestService.statusOptions,
+        publishStatusOptions: contestService.publishStatusOptions,
+        typeOptions: contestService.typeOptions,
+        scaleOptions: contestService.scaleOptions,
+        access: req.contestAccess
+      });
+    } catch (error) {
+      if (error.status === 404) {
+        return res.status(404).render('error', {
+          title: 'Contest Not Found - James Thew',
+          message: 'Cuộc thi bạn muốn sửa không tồn tại.'
+        });
+      }
+      if (error.status === 403) return renderUpgradeRequired(res, error.message);
+      if (error.status === 401) return res.redirect('/login');
+      console.error('contest.controller.renderEditForm error:', error);
+      next(error);
+    }
+  }
+
+  // ==================================================================
+  // B. API (JSON)
+  // ==================================================================
+
+  /**
+   * GET /api/v1/contests
+   * Bộ lọc từ query string chỉ được thu hẹp kết quả; phạm vi bắt buộc
+   * (published / bản nháp của chính mình) do service dựng từ quyền người xem.
+   */
   async getAll(req, res) {
     try {
-      const { type, scale, search } = req.query;
-      const whereCondition = {};
-
-      if (type) whereCondition.type = type;
-      if (scale) whereCondition.scale = scale;
-      if (search) {
-        whereCondition.title = { [Op.like]: `%${search.trim()}%` };
-      }
-
-      const contests = await Contest.findAll({ where: whereCondition });
-      return res.status(200).json({ success: true, data: contests });
+      const result = await contestService.findAllForViewer(req.query, req.contestAccess);
+      return res.status(200).json({
+        success: true,
+        data: result.rows,
+        total: result.count,
+        access: {
+          isAuthenticated: req.contestAccess.isAuthenticated,
+          canAuthor: req.contestAccess.canAuthor
+        }
+      });
     } catch (error) {
-      return res.status(500).json({ success: false, message: error.message });
+      return sendError(res, error);
     }
   }
 
-  // 2. Hàm Lấy chi tiết Contest & Bình luận
+  // GET /api/v1/contests/categories - danh mục dùng chung với Recipes/Tips.
+  async getCategories(req, res) {
+    try {
+      const categories = await contestService.getCategories();
+      return res.status(200).json({ success: true, data: categories });
+    } catch (error) {
+      return sendError(res, error);
+    }
+  }
+
+  // GET /api/v1/contests/mine - cuộc thi của chính người gọi (kể cả bản nháp).
+  async getMine(req, res) {
+    try {
+      const rows = await contestService.findMineForProfile(
+        req.contestAccess.userId, req.contestAccess
+      );
+      return res.status(200).json({ success: true, data: rows, total: rows.length });
+    } catch (error) {
+      return sendError(res, error);
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Quản trị cuộc thi (Sprint 4). Quyền do service kiểm tra (assertIsAdmin) -
+  // controller không có nhánh phân quyền riêng.
+  // ------------------------------------------------------------------
+
+  // GET /api/v1/contests/admin - danh sách đầy đủ cho trang quản trị.
+  async getAllForAdmin(req, res) {
+    try {
+      const result = await contestService.findAllForAdmin(req.query, req.contestAccess);
+      return res.status(200).json({ success: true, data: result.rows, total: result.count });
+    } catch (error) {
+      return sendError(res, error);
+    }
+  }
+
+  // GET /api/v1/contests/admin/summary - thẻ tóm tắt đầu trang.
+  async getAdminSummary(req, res) {
+    try {
+      const summary = await contestService.getAdminSummary(req.contestAccess);
+      return res.status(200).json({ success: true, data: summary });
+    } catch (error) {
+      return sendError(res, error);
+    }
+  }
+
+  // POST /api/v1/contests/admin/bulk - thao tác hàng loạt.
+  async bulkAction(req, res) {
+    try {
+      const result = await contestService.bulkAdminAction(
+        req.body.action, req.body.ids, { reason: req.body.reason }, req.contestAccess
+      );
+      return res.status(200).json({ success: true, data: result });
+    } catch (error) {
+      return sendError(res, error);
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Chấm giải & trao giải (Sprint 5). Toàn bộ quy tắc nằm ở service.
+  // ------------------------------------------------------------------
+
+  // GET /api/v1/contests/:id/winners - công khai (service áp chính sách xem).
+  async getWinners_ForContest(req, res) {
+    try {
+      const result = await contestService.getWinnersForContest(req.params.id, req.contestAccess);
+      return res.status(200).json({ success: true, ...result });
+    } catch (error) {
+      return sendError(res, error);
+    }
+  }
+
+  // PUT /api/v1/contests/:id/winners/:rank - chốt / thay giải (chỉ admin).
+  async setWinner(req, res) {
+    try {
+      const result = await contestService.setWinner(
+        req.params.id,
+        { rank: req.params.rank, submission_id: req.body.submission_id, prize: req.body.prize },
+        req.contestAccess
+      );
+      return res.status(200).json({ success: true, ...result });
+    } catch (error) {
+      return sendError(res, error);
+    }
+  }
+
+  // DELETE /api/v1/contests/:id/winners/:rank - gỡ giải (chỉ admin).
+  async removeWinner(req, res) {
+    try {
+      const result = await contestService.removeWinner(
+        req.params.id, req.params.rank, req.contestAccess
+      );
+      return res.status(200).json({ success: true, ...result });
+    } catch (error) {
+      return sendError(res, error);
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Contest Winner Announcement (Sprint 5 completion pass). Chỉ admin - quyền
+  // do contestService.assertIsAdmin kiểm tra, controller không tự chặn.
+  // ------------------------------------------------------------------
+
+  // GET /api/v1/contests/:id/winners/:rank/announcement - xem trước.
+  async getWinnerAnnouncementPreview(req, res) {
+    try {
+      const preview = await contestService.getWinnerAnnouncementPreview(
+        req.params.id, req.params.rank, req.contestAccess
+      );
+      return res.status(200).json({ success: true, data: preview });
+    } catch (error) {
+      return sendError(res, error);
+    }
+  }
+
+  // PATCH /api/v1/contests/:id/winners/:rank/announcement/publish - phát hành.
+  async publishWinnerAnnouncement(req, res) {
+    try {
+      const data = await contestService.publishWinnerAnnouncement(
+        req.params.id, req.params.rank, req.contestAccess, { channel: req.body ? req.body.channel : undefined }
+      );
+      return res.status(200).json({ success: true, data });
+    } catch (error) {
+      return sendError(res, error);
+    }
+  }
+
+  // GET /api/v1/contests/:id - chi tiết (kèm comment / like như trước).
   async getById(req, res) {
     try {
-      const { id } = req.params;
-
-      // 1. Tìm Contest (Hỗ trợ cả ID số, ID UUID lẫn Slug)
-      let contest = await Contest.findOne({
-        where: {
-          [Sequelize.Op.or]: [
-            { id: id },
-            { slug: id }
-          ]
-        }
-      });
-
-      if (!contest) {
+      const payload = await contestService.getContestDetailPayload(
+        req.params.id, req.contestAccess
+      );
+      if (!payload) {
         return res.status(404).json({ success: false, message: 'Không tìm thấy cuộc thi' });
       }
 
-      // 2. Query Comment Độc Lập & Tự Ghép User
-      let comments = [];
-      try {
-        const rawComments = await Comment.findAll({
-          where: {
-            target_id: { [Sequelize.Op.in]: [String(contest.id), contest.slug].filter(Boolean) },
-            target_type: 'contest'
-          },
-          order: [['created_at', 'DESC']],
-          raw: true
+      /**
+       * Cuộc thi bị khoá: trả 200 kèm cờ `blocked` và ĐÚNG lý do khoá, không
+       * kèm bất kỳ dữ liệu nào của cuộc thi.
+       *
+       * Không dùng 404 ở đây vì cuộc thi CÓ THẬT và người dùng cần biết nó đã
+       * bị gỡ; nhưng cũng không trả nội dung, nên client không còn gì để vẽ.
+       */
+      if (payload.blocked) {
+        return res.status(200).json({
+          success: true,
+          blocked: true,
+          banReason: payload.banReason,
+          data: null
         });
-
-        const userIds = [...new Set(rawComments.map(c => c.user_id))].filter(Boolean);
-
-        const users = await User.findAll({
-          where: { id: userIds },
-          attributes: ['id', 'username', 'role'],
-          raw: true
-        });
-
-        const userMap = {};
-        users.forEach(u => { userMap[u.id] = u; });
-
-        comments = rawComments.map(c => ({
-          ...c,
-          author: userMap[c.user_id] || { username: 'Anonymous' }
-        }));
-      } catch (commentErr) {
-        console.warn('Lỗi query comments:', commentErr.message);
       }
 
-      // 3. Kiểm tra lượt Like & Trạng thái Like của User
-      let totalLikes = 0;
-      let isLiked = false;
-      const currentUserId = req.user?.id || res.locals?.user?.id;
-
-      try {
-        if (typeof Like !== 'undefined') {
-          totalLikes = await Like.count({
-            where: { target_id: String(contest.id), target_type: 'contest' }
-          });
-
-          if (currentUserId) {
-            const userLike = await Like.findOne({
-              where: { user_id: currentUserId, target_id: String(contest.id), target_type: 'contest' }
-            });
-            isLiked = !!userLike;
-          }
-        }
-      } catch (lErr) {
-        console.warn('Lỗi đếm lượt like:', lErr.message);
-      }
-
-      // 4. Tổng hợp dữ liệu trả về
-      const contestData = contest.toJSON ? contest.toJSON() : contest;
-      contestData.comments = comments;
-      contestData.totalLikes = totalLikes;
-      contestData.isLiked = isLiked;
-
-      return res.status(200).json({ success: true, data: contestData });
+      return res.status(200).json({ success: true, data: payload });
     } catch (error) {
-      return res.status(500).json({ success: false, message: error.message });
+      return sendError(res, error);
     }
   }
 
-  // 3. Lấy danh sách Vinh danh / Winners
+  // GET /api/v1/contests/winners
   async getWinners(req, res) {
     try {
-      const { year, contestName, contestId } = req.query;
-      const whereContest = {};
-
-      if (contestName) {
-        whereContest.title = { [Op.like]: `%${contestName.trim()}%` };
-      }
-
-      const winners = await ContestWinner.findAll({
-        where: contestId ? { contest_id: contestId } : {},
-        include: [
-          {
-            model: User,
-            as: 'user',
-            attributes: ['id', 'username', 'email']
-          },
-          {
-            model: Contest,
-            as: 'contest',
-            attributes: ['id', 'title', 'start_date', 'end_date'],
-            where: Object.keys(whereContest).length > 0 ? whereContest : undefined
-          },
-          {
-            model: ContestSubmission,
-            as: 'submission',
-            attributes: ['id', 'title', 'image_url']
-          }
-        ],
-        order: [['rank', 'ASC']]
-      });
-
-      let filteredWinners = winners;
-      if (year) {
-        filteredWinners = winners.filter(w => {
-          const date = w.contest?.start_date || w.created_at;
-          return new Date(date).getFullYear().toString() === year.toString();
-        });
-      }
-
-      return res.status(200).json({ success: true, data: filteredWinners });
+      const winners = await contestService.getWinners(req.query);
+      return res.status(200).json({ success: true, data: winners });
     } catch (error) {
-      return res.status(500).json({ success: false, message: error.message });
+      return sendError(res, error);
     }
   }
 
-  // 4. Tạo cuộc thi mới
+  // POST /api/v1/contests - author_id luôn lấy từ phiên đăng nhập.
   async create(req, res) {
     try {
-      const userId = req.user?.id || res.locals?.user?.id;
-      const userRole = req.user?.role || res.locals?.user?.role;
-
-      if (req.body.scale === 'large' && !['vip', 'admin'].includes(userRole)) {
-        return res.status(403).json({ success: false, message: 'Quy mô cuộc thi Lớn chỉ dành cho VIP hoặc Admin.' });
-      }
-
-      const slug = req.body.title ? req.body.title.toLowerCase().replace(/ /g, '-').replace(/[^\w-]+/g, '') : `contest-${Date.now()}`;
-      
-      const newContest = await Contest.create({
-        ...req.body,
-        slug,
-        author_id: userId,
-        status: 'upcoming'
+      const contest = await contestService.create(req.body, req.contestAccess, {
+        todayDate: req.todayDate,
+        record: req.dailyLimitRecord
       });
-
-      return res.status(201).json({ success: true, data: newContest });
+      return res.status(201).json({ success: true, data: contest });
     } catch (error) {
-      return res.status(500).json({ success: false, message: error.message });
+      return sendError(res, error);
     }
   }
 
-  // 5. Nộp bài / Đăng ký Offline
-  async submitEntry(req, res) {
+  // PUT /api/v1/contests/:id - chỉ chủ sở hữu hoặc admin.
+  async update(req, res) {
     try {
-      const { id } = req.params;
-      const userId = req.user?.id || res.locals?.user?.id;
-
-      let contest = await Contest.findOne({
-        where: {
-          [Sequelize.Op.or]: [
-            { id: id },
-            { slug: id }
-          ]
-        }
-      });
-
-      if (!contest) {
-        return res.status(404).json({ success: false, message: 'Không tìm thấy cuộc thi' });
-      }
-
-      const submission = await ContestSubmission.create({
-        contest_id: contest.id,
-        user_id: userId,
-        title: req.body.title || 'Offline Event Registration',
-        image_url: req.body.image_url || null,
-        content: req.body.content || 'Offline Registration'
-      });
-
-      return res.status(201).json({ success: true, data: submission });
+      const contest = await contestService.update(req.params.id, req.body, req.contestAccess);
+      return res.status(200).json({ success: true, data: contest });
     } catch (error) {
-      return res.status(500).json({ success: false, message: error.message });
+      return sendError(res, error);
     }
   }
 
-  // 6. Like / Unlike cuộc thi
-  async toggleLike(req, res) {
+  // DELETE /api/v1/contests/:id - chỉ chủ sở hữu hoặc admin (soft delete).
+  async delete(req, res) {
     try {
-      let { target_id, contest_id } = req.body;
-      const contestIdInput = target_id || contest_id;
-      const userId = req.user?.id || res.locals?.user?.id;
+      await contestService.delete(req.params.id, req.contestAccess);
+      return res.status(204).send();
+    } catch (error) {
+      return sendError(res, error);
+    }
+  }
 
-      if (!userId) {
-        return res.status(401).json({ success: false, message: 'Vui lòng đăng nhập để thực hiện' });
-      }
+  // ------------------------------------------------------------------
+  // Vòng đời (Epic 1, Sprint B Phần 3.6).
+  // Controller KHÔNG tự ghi trạng thái - service -> adapter -> engine.
+  // ------------------------------------------------------------------
 
-      // Quy đổi Slug/ID
-      const contest = await Contest.findOne({
-        where: {
-          [Sequelize.Op.or]: [
-            { id: contestIdInput },
-            { slug: contestIdInput }
-          ]
-        }
+  /** PATCH /api/v1/contests/:id/restore */
+  async restore(req, res) {
+    try {
+      const result = await contestService.restore(req.params.id, req.contestAccess);
+      return res.status(200).json({ success: true, message: 'Contest restored.', data: result });
+    } catch (error) {
+      return sendError(res, error);
+    }
+  }
+
+  /** DELETE /api/v1/contests/:id/purge - adapter chặn khi còn bảng vàng / bài dự thi. */
+  async purge(req, res) {
+    try {
+      const result = await contestService.purge(req.params.id, req.contestAccess);
+      return res.status(200).json({
+        success: true, message: 'Contest permanently deleted.', data: result
       });
+    } catch (error) {
+      return sendError(res, error);
+    }
+  }
 
-      if (!contest) {
-        return res.status(404).json({ success: false, message: 'Không tìm thấy cuộc thi' });
+  /** GET /api/v1/contests/:id/lifecycle */
+  async getLifecycleTimeline(req, res) {
+    try {
+      const rows = await contestService.getLifecycleTimeline(req.params.id, req.contestAccess);
+      return res.status(200).json({ success: true, count: rows.length, rows });
+    } catch (error) {
+      return sendError(res, error);
+    }
+  }
+
+  /**
+   * POST /api/v1/contests/image - tải ảnh đại diện.
+   * Quyền tải ảnh giống quyền tạo cuộc thi, nên dùng lại assertCanAuthor.
+   * Multer đã ghi tệp trước khi handler chạy -> không đủ quyền thì xoá tệp đi.
+   */
+  async uploadImage(req, res) {
+    try {
+      contestService.assertCanAuthor(req.contestAccess);
+
+      if (!req.file) {
+        return res.status(400).json({ success: false, message: 'Please select an image file.' });
       }
-
-      const realContestId = String(contest.id);
-      let isLiked = false;
-
-      // Kiểm tra xem đã like chưa
-      const existingLike = await Like.findOne({
-        where: { user_id: userId, target_id: realContestId, target_type: 'contest' }
-      });
-
-      if (existingLike) {
-        await existingLike.destroy();
-        isLiked = false;
-      } else {
-        await Like.create({
-          user_id: userId,
-          target_id: realContestId,
-          target_type: 'contest'
-        });
-        isLiked = true;
-      }
-
-      // Đếm lại tổng số Like
-      const totalLikes = await Like.count({
-        where: { target_id: realContestId, target_type: 'contest' }
-      });
 
       return res.status(200).json({
         success: true,
-        message: isLiked ? 'Đã thích cuộc thi' : 'Đã bỏ thích',
-        data: { isLiked, totalLikes }
+        message: 'Image uploaded.',
+        url: `/uploads/contests/${req.file.filename}`
       });
     } catch (error) {
-      return res.status(500).json({ success: false, message: error.message });
+      if (req.file) fs.unlink(req.file.path, () => {});
+      return sendError(res, error);
     }
   }
 
-  // 7. Khóa / Mở khóa cuộc thi
-  async toggleBan(req, res) {
-    try {
-      const { id } = req.params;
-      const { reason } = req.body;
+  // ==================================================================
+  // C. CÁC HÀNH ĐỘNG CÓ SẴN (Sprint 2/5 sẽ hoàn thiện tiếp)
+  // ==================================================================
 
-      const contest = await Contest.findByPk(id);
-      if (!contest) {
+  /**
+   * POST /api/v1/contests/:id/submit - đường dẫn CŨ để nộp bài.
+   *
+   * Uỷ quyền hoàn toàn cho contestSubmissionService.create, tức là dùng CHUNG
+   * mọi quy tắc với '/:id/entries': quyền, hạn chót, trạng thái cuộc thi và
+   * chống trùng bài. Trước đây handler này ghi thẳng vào bảng mà không kiểm tra
+   * gì cả.
+   */
+  async submitEntry(req, res) {
+    try {
+      const submissionService = require('../services/contestSubmission.service');
+      const entry = await submissionService.create(req.params.id, req.body, req.contestAccess);
+      return res.status(201).json({ success: true, data: entry });
+    } catch (error) {
+      return sendError(res, error);
+    }
+  }
+
+  async toggleLike(req, res) {
+    try {
+      const target = req.body.target_id || req.body.contest_id;
+      const result = await contestService.findByIdForViewer(target, req.contestAccess);
+      // state !== 'ok' gộp cả 'not_found' lẫn 'blocked': không ai thích được
+      // một cuộc thi đã bị khoá.
+      if (result.state !== 'ok') {
         return res.status(404).json({ success: false, message: 'Không tìm thấy cuộc thi' });
       }
 
-      contest.is_banned = !contest.is_banned;
-      contest.ban_reason = contest.is_banned ? reason : null;
-      await contest.save();
+      const { liked } = await contestService.toggleLike(
+        req.contestAccess.userId, result.contest.id, 'contest'
+      );
+      const totalLikes = await contestService.countContestLikes(result.contest.id);
 
-      return res.status(200).json({ 
-        success: true, 
-        message: contest.is_banned ? 'Đã khóa cuộc thi' : 'Đã mở khóa cuộc thi', 
-        data: contest 
+      return res.status(200).json({
+        success: true,
+        message: liked ? 'Đã thích cuộc thi' : 'Đã bỏ thích',
+        data: { isLiked: liked, totalLikes }
       });
     } catch (error) {
-      return res.status(500).json({ success: false, message: error.message });
+      return sendError(res, error);
     }
   }
 
-  // 8. Thêm bình luận
   async addComment(req, res) {
     try {
-      let { target_id, target_type, content } = req.body;
-      const userId = req.user?.id || res.locals?.user?.id;
-
-      if (!content || !content.trim()) {
+      const { target_id, target_type, content } = req.body;
+      if (!content || !String(content).trim()) {
         return res.status(400).json({ success: false, message: 'Nội dung bình luận không được để trống' });
       }
 
-      if (target_type === 'contest' || !target_type) {
-        const contest = await Contest.findOne({
-          where: {
-            [Sequelize.Op.or]: [
-              { id: target_id },
-              { slug: target_id }
-            ]
-          }
-        });
-        if (contest) {
-          target_id = contest.id;
+      let resolvedTarget = target_id;
+      if (!target_type || target_type === 'contest') {
+        const result = await contestService.findByIdForViewer(target_id, req.contestAccess);
+        // Trước đây chỉ gán lại id khi 'ok' rồi VẪN chạy tiếp, nên một cuộc thi
+        // bị khoá (hoặc không tồn tại) vẫn nhận được bình luận. Nay chặn hẳn.
+        if (result.state !== 'ok') {
+          return res.status(404).json({ success: false, message: 'Không tìm thấy cuộc thi' });
         }
+        resolvedTarget = result.contest.id;
       }
 
-      const comment = await Comment.create({
-        user_id: userId,
-        target_id: String(target_id),
-        target_type: target_type || 'contest',
-        content: content.trim()
-      });
+      const comment = await contestService.addComment(
+        {
+          target_id: String(resolvedTarget),
+          target_type: target_type || 'contest',
+          content: String(content).trim()
+        },
+        req.contestAccess.userId,
+        { todayDate: req.todayDate, record: req.dailyLimitRecord }
+      );
 
       return res.status(201).json({ success: true, data: comment });
     } catch (error) {
-      return res.status(500).json({ success: false, message: error.message });
+      return sendError(res, error);
     }
   }
-async renderContestListPage(req, res) {
-        try {
-            res.render('contests-list', {
-                title: 'All Culinary Contests | JamesThew'
-            });
-        } catch (error) {
-            console.error("Error rendering contest list page:", error);
-            res.status(500).render('error', { message: "Internal Server Error" });
-        }
+
+  /**
+   * PATCH /api/v1/contests/:id/ban
+   *
+   * `banned` có giá trị -> đặt TƯỜNG MINH (nút Ban / Unban của trang quản trị).
+   * `banned` để trống -> ĐẢO trạng thái, giữ nguyên hành vi cũ của endpoint.
+   */
+  async toggleBan(req, res) {
+    try {
+      const wanted = req.body.banned;
+      const contest = wanted === undefined
+        ? await contestService.toggleBanContest(req.params.id, req.body.reason)
+        : await contestService.setBanState(
+          req.params.id,
+          wanted === true || wanted === 'true',
+          req.body.reason,
+          req.contestAccess
+        );
+
+      if (!contest) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy cuộc thi' });
+      }
+      return res.status(200).json({
+        success: true,
+        message: contest.is_banned ? 'Đã khóa cuộc thi' : 'Đã mở khóa cuộc thi',
+        data: contest
+      });
+    } catch (error) {
+      return sendError(res, error);
     }
+  }
 }
 
-module.exports = new ContestController();
+const controller = new ContestController();
+
+module.exports = {
+  renderList: controller.renderList.bind(controller),
+  renderDetail: controller.renderDetail.bind(controller),
+  renderCreateForm: controller.renderCreateForm.bind(controller),
+  renderEditForm: controller.renderEditForm.bind(controller),
+  getAll: controller.getAll.bind(controller),
+  getCategories: controller.getCategories.bind(controller),
+  getMine: controller.getMine.bind(controller),
+  getAllForAdmin: controller.getAllForAdmin.bind(controller),
+  getAdminSummary: controller.getAdminSummary.bind(controller),
+  bulkAction: controller.bulkAction.bind(controller),
+  getById: controller.getById.bind(controller),
+  getWinners: controller.getWinners.bind(controller),
+  getWinnersForContest: controller.getWinners_ForContest.bind(controller),
+  setWinner: controller.setWinner.bind(controller),
+  removeWinner: controller.removeWinner.bind(controller),
+  getWinnerAnnouncementPreview: controller.getWinnerAnnouncementPreview.bind(controller),
+  publishWinnerAnnouncement: controller.publishWinnerAnnouncement.bind(controller),
+  create: controller.create.bind(controller),
+  update: controller.update.bind(controller),
+  delete: controller.delete.bind(controller),
+  uploadImage: controller.uploadImage.bind(controller),
+  submitEntry: controller.submitEntry.bind(controller),
+  toggleLike: controller.toggleLike.bind(controller),
+  addComment: controller.addComment.bind(controller),
+  toggleBan: controller.toggleBan.bind(controller),
+  // Vòng đời (Epic 1, Sprint B Phần 3.6)
+  restore: controller.restore.bind(controller),
+  purge: controller.purge.bind(controller),
+  getLifecycleTimeline: controller.getLifecycleTimeline.bind(controller),
+  // Tên cũ vẫn được giữ để route/trang nào còn gọi thì không gãy.
+  renderContestListPage: controller.renderList.bind(controller)
+};

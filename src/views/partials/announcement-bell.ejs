@@ -1,0 +1,47 @@
+<!-- views/partials/announcement-bell.ejs
+     CHUÔNG THÔNG BÁO cạnh menu Profile.
+
+     THUẦN HIỂN THỊ: khung rỗng, mọi nội dung do /js/announcement-bell.js nạp
+     từ /api/v1/announcements/inbox. View KHÔNG tự quyết định ai thấy gì -
+     server đã lọc theo người nhận trước khi trả dữ liệu.
+
+     Không có trang Announcement độc lập: nút "View all" trỏ về
+     Profile > Announcement. -->
+<div class="announcement-bell" id="announcementBell">
+    <button type="button" class="announcement-bell-btn" id="announcementBellBtn"
+            aria-label="Announcements" aria-expanded="false" aria-haspopup="true">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+             viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"></path>
+        </svg>
+        <!-- Chấm đỏ: ẩn cho tới khi có thông báo chưa đọc. -->
+        <span class="announcement-badge" id="announcementBadge" hidden>0</span>
+    </button>
+
+    <div class="announcement-dropdown" id="announcementDropdown" hidden>
+        <div class="announcement-dropdown-head">
+            <span class="announcement-dropdown-title">Announcements</span>
+            <button type="button" class="announcement-link-btn" id="announcementMarkAll">
+                Mark all read
+            </button>
+        </div>
+
+        <!-- Hai tab theo đề bài: New / Unread và Read. -->
+        <div class="announcement-tabs" role="tablist">
+            <button type="button" class="announcement-tab active" data-tab="unread" role="tab">
+                New / Unread
+            </button>
+            <button type="button" class="announcement-tab" data-tab="read" role="tab">
+                Read
+            </button>
+        </div>
+
+        <div class="announcement-list" id="announcementList">
+            <p class="announcement-empty">Loading…</p>
+        </div>
+
+        <div class="announcement-dropdown-foot">
+            <a href="/profile/announcements" class="announcement-link-btn">View all announcements</a>
+        </div>
+    </div>
+</div>
